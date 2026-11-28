@@ -28,6 +28,8 @@ extends MarginContainer
 		step = value
 		(find_child("HSlider_Amt") as Slider).step = value
 
+@export var onlyVisibleOnSetting:StringName = "" ## Setting that must be enabled to be visible
+
 var label_gravityAmt:Label
 var slider_amt:Slider
 var btn_reset:Button
@@ -42,8 +44,24 @@ func _ready() -> void:
 		btn_reset = find_child("Btn_Reset") as Button
 		if btn_reset:
 			btn_reset.pressed.connect(slider_amt.set.bind("value", Config.getDefaultSetting(targetSetting, 1.0)))
+	
+	# Make visible on specific settings
+	if onlyVisibleOnSetting:
+		SignalBus.getSignal("setting_changed", onlyVisibleOnSetting).connect(updateVisible)
+		SignalBus.getSignal("setting_changed", "debug").connect(updateVisible)
+	updateVisible()
 
 func _on_slider_amt_value_changed(value:float) -> void:
 	Config.changeSetting(targetSetting, value)
 	if label_gravityAmt:
 		label_gravityAmt.text = str(value)
+
+func updateVisible() -> void:
+	# Always visible on debug mode
+	if Config.debugMode:
+		visible = true
+		return
+	elif onlyVisibleOnSetting:
+		visible = true if Config.getSetting(onlyVisibleOnSetting) else false
+		return
+	visible = true

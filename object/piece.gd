@@ -288,6 +288,8 @@ var moveLock:bool = false: ## Prevent moving this anymore
 		if value:
 			isFocus = false
 			set_process_unhandled_input(false)
+var isHardDropped:bool = false
+var isSlowDropped:bool = false
 var holdLock:bool = false ## Prevent from holding this anymore
 var lockDelayed:bool = false: ## Prevent from locking for a bit
 	set(value):
@@ -338,6 +340,7 @@ var isFocus:bool: ## Decides whether or not piece listens to inputs
 var rarity:StringName
 var modifiers:Dictionary[StringName, float] = {}
 var flagHolder:FlagHolder
+var touchState:DracominoUtil.TouchState = DracominoUtil.TouchState.new().setWatchedActions(["moveLeft", "moveRight", "moveDown", "moveUp"])
 
 static var GHOSTPIECE_SCENE:PackedScene = load("res://object/ghostpiece.tscn")
 static var PIECEAFTERIMAGE_EFFECT_SCENE:PackedScene = load("res://object/pieceafterimage_effect.tscn")
@@ -362,45 +365,84 @@ func _ready() -> void:
 	SignalBus.getSignal("setting_changed", "gravity").connect(_on_gravity_setting_changed)
 	SignalBus.getSignal("stateflag_set", "effect_space").connect(set.bind("momentumPhysics", true))
 	SignalBus.getSignal("stateflag_cleared", "effect_space").connect(set.bind("momentumPhysics", false))
+	touchState.drag_action_activated.connect(_on_drag_action_activated)
 	momentumPhysics = FlagManager.isFlagSet("effect_space")
 	_on_gravity_setting_changed()
 
+func _input(event: InputEvent) -> void:
+	# Reset pressed state without handling event and rotate
+	if event is InputEventMouseButton:
+		if not event.pressed and touchState.isPressed():
+			touchState.release_mouse()
+			if not touchState.isDragged():
+				if event.position.x > get_viewport_rect().get_center().x:
+					_on_rotateClockwise_input()
+				else:
+					_on_rotateCounterclockwise_input()
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("rotateClockwise"):
-		if FlagManager.isFlagSet("rotate_clockwise") or modifiers.get("rotate"):
-			rotateClockwise()
-			get_viewport().set_input_as_handled()
-			if modifiers.get("rotate"): rotateTimer.start(ROTATE_WAIT_TIME*modifiers.get("rotate", 1.0))
-		elif USE_ALT_ROTATE and FlagManager.isFlagSet("rotate_counterclockwise"):
-			rotateCounterclockwise()
-			get_viewport().set_input_as_handled()
+	if event is InputEventMouseButton:
+		if event.pressed and Config.getSetting("mouseControls", false):
+			match event.button_index:
+				MOUSE_BUTTON_LEFT:
+					touchState.press_mouse()
+	elif event is InputEventMouseMotion:
+		touchState.accumulateDrag(event.screen_relative*Vector2(Config.getSetting("horizontal_speed", 1.0), Config.getSetting("softDrop_speed", 1.0)))
+	elif event.is_action_pressed("rotateClockwise"):
+		handleInput(_on_rotateClockwise_input)
 	elif event.is_action_pressed("rotateCounterclockwise"):
-		if FlagManager.isFlagSet("rotate_counterclockwise") or modifiers.get("rotate"):
-			rotateCounterclockwise()
-			get_viewport().set_input_as_handled()
-			if modifiers.get("rotate"): rotateTimer.start(ROTATE_WAIT_TIME*modifiers.get("rotate", 1.0))
-		elif USE_ALT_ROTATE and FlagManager.isFlagSet("rotate_clockwise"):
-			rotateClockwise()
-			get_viewport().set_input_as_handled()
+		handleInput(_on_rotateCounterclockwise_input)
 	elif event.is_action_pressed("moveLeft") and Input.is_action_just_pressed("moveLeft"):
-		horizontalTimer.start(HORIZONTAL_WAIT_TIME)
-		movement_requested.emit(self, Vector2i.LEFT, MOVEMENT.HORIZONTAL)
-		if momentumPhysics:
-			# Apply a momentum
-			momentumDirection = Vector2i.LEFT
-			resetGravityTimer()
-		get_viewport().set_input_as_handled()
+		handleInput(_on_moveLeft_input)
 		return
 	elif event.is_action_pressed("moveRight") and Input.is_action_just_pressed("moveRight"):
-		horizontalTimer.start(HORIZONTAL_WAIT_TIME)
-		movement_requested.emit(self, Vector2i.RIGHT, MOVEMENT.HORIZONTAL)
-		if momentumPhysics:
-			# Apply a momentum
-			momentumDirection = Vector2i.RIGHT
-			resetGravityTimer()
-		get_viewport().set_input_as_handled()
+		handleInput(_on_moveRight_input)
 		return
-	elif event.is_action_pressed("moveDown") and Input.is_action_just_pressed("moveDown") and FlagManager.isFlagSet("soft_drop"):
+	elif event.is_action_pressed("moveDown") and Input.is_action_just_pressed("moveDown"):
+		handleInput(_on_moveDown_input)
+		return
+
+# === Private Functions ===
+func _on_rotateClockwise_input() -> bool: ## Return true when input should be handled
+	if FlagManager.isFlagSet("rotate_clockwise") or modifiers.get("rotate"):
+		rotateClockwise()
+		return true
+		if modifiers.get("rotate"): rotateTimer.start(ROTATE_WAIT_TIME*modifiers.get("rotate", 1.0))
+	elif USE_ALT_ROTATE and FlagManager.isFlagSet("rotate_counterclockwise"):
+		rotateCounterclockwise()
+		return true
+	return false
+
+func _on_rotateCounterclockwise_input() -> bool: ## Return true when input should be handled
+	if FlagManager.isFlagSet("rotate_counterclockwise") or modifiers.get("rotate"):
+		rotateCounterclockwise()
+		return true
+		if modifiers.get("rotate"): rotateTimer.start(ROTATE_WAIT_TIME*modifiers.get("rotate", 1.0))
+	elif USE_ALT_ROTATE and FlagManager.isFlagSet("rotate_clockwise"):
+		rotateClockwise()
+		return true
+	return false
+
+func _on_moveLeft_input() -> bool: ## Return true when input should be handled
+	horizontalTimer.start(HORIZONTAL_WAIT_TIME)
+	movement_requested.emit(self, Vector2i.LEFT, MOVEMENT.HORIZONTAL)
+	if momentumPhysics:
+		# Apply a momentum
+		momentumDirection = Vector2i.LEFT
+		resetGravityTimer()
+	return true
+
+func _on_moveRight_input() -> bool: ## Return true when input should be handled
+	horizontalTimer.start(HORIZONTAL_WAIT_TIME)
+	movement_requested.emit(self, Vector2i.RIGHT, MOVEMENT.HORIZONTAL)
+	if momentumPhysics:
+		# Apply a momentum
+		momentumDirection = Vector2i.RIGHT
+		resetGravityTimer()
+	return true
+
+func _on_moveDown_input() -> bool: ## Return true when input should be handled
+	if FlagManager.isFlagSet("soft_drop"):
 		softDropTimer.start(SOFT_DROP_WAIT_TIME)
 		movement_requested.emit(self, Vector2i.DOWN, MOVEMENT.SOFT_DROP_LOCK)
 		if momentumPhysics:
@@ -408,10 +450,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			momentumDirection = Vector2i.DOWN
 		# Avoid falling too soon
 		resetGravityTimer()
-		get_viewport().set_input_as_handled()
-		return
+		return true
+	return false
 
 #==== Functions ======
+func handleInput(fnThatReturnsTrueToAcceptEvent:Callable) -> bool: ## Call function and handles input if returns true; Returns true if handled
+	if fnThatReturnsTrueToAcceptEvent.call():
+		get_viewport().set_input_as_handled()
+		return true
+	return false
+
 func makeActive():
 	process_mode = Node.PROCESS_MODE_INHERIT
 	set_process_unhandled_input(isFocus)
@@ -623,6 +671,7 @@ func setCells(cells:Array[Vector2i]) -> void:
 	updateTiles()
 
 func hardDrop():
+	isHardDropped = true
 	moveLock = true
 	canRotate = false
 	gravityTimer.wait_time = HARD_DROP_WAIT_TIME * modifiers.get("movement", 1)
@@ -630,6 +679,7 @@ func hardDrop():
 
 func gravityDrop():
 	if not moveLock:
+		isSlowDropped = true
 		canRotate = false
 		if momentumPhysics:
 			momentumDirection = fallDirection
@@ -644,7 +694,7 @@ func gravityDrop():
 func move(direction:Vector2i, isRotate:bool = false):
 	currentPosition += direction
 	if placed: return
-	if moveLock:
+	if isHardDropped:
 		playHardDropSound = true
 	if isRotate:
 		# Avoid falling/locking too soon
@@ -761,3 +811,12 @@ func _setCurrentPosition(value:Vector2i):
 
 func _on_gravity_setting_changed():
 	resetGravityTimer()
+
+func _on_drag_action_activated(action:StringName, isEcho:bool = false):
+	if momentumPhysics and isEcho:
+		pass
+	else:
+		match action:
+			"moveLeft": _on_moveLeft_input()
+			"moveRight": _on_moveRight_input()
+			"moveDown": _on_moveDown_input()

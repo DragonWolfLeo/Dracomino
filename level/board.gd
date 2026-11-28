@@ -14,6 +14,7 @@ var EFFECT_IMPATIENCE_NUM_PIECES_TO_SPAWN:int = 2
 var EFFECT_WEB_NUM_TO_SPAWN:int = 3
 var EFFECT_WEB_BOUNDS := BOUNDS.grow_individual(0, -8, 0, -1)
 var DELAYED_EFFECT_CONTEXT_DURATION:float = 1.3
+var TOUCH_DRAG_HARD_DROP_SPEED:float = 3000 # Pixels per second you must drag to hard drop
 
 static var ACTIVE_TILE_ATLAS_ROW:int = 0
 static var SET_TILE_ATLAS_ROW:int = 1
@@ -57,7 +58,8 @@ var sendDeathOnRestart:bool = false
 var boardIsFresh:bool = true
 var hasOfflineDeath:bool = false
 var lineNumberLabels:Array[Label] = []
-var tileSpaces:Dictionary[Vector2i, TileSpace] = {}
+var tileSpaces:Dictionary[Vector2i, TileSpace] = {} ## Tile spaces mapped to real coordinates
+var temp_tileSpaces:Dictionary[Vector2i, TileSpace] = {} ## Temporary tile spaces that extend "in between" acts
 var boardObjectLookup:Dictionary[int, BoardObjectContext] ## StateBoardObject index to BoardObjectContext
 var temp_boardObjectLookup:Dictionary[DracominoHandler.StateBoardObject, BoardObjectContext] ## StateBoardObject to BoardObjectContext
 var linesCleared:int = 0:
@@ -67,12 +69,15 @@ var linesCleared:int = 0:
 		linesCleared_updated.emit(linesCleared)
 var flagHolder:FlagHolder
 var effectHandler:EffectHandler
+var touchState:DracominoUtil.TouchState = DracominoUtil.TouchState.new()
 
 var _lastHeldPieceContext:DracominoHandler.PieceContext ## For deathlink message context; TODO: Obsolete
 
-var _linemappings:Dictionary[int, int] = {}
+var _linemappings:Dictionary[int, int] = {} ## Line mappings as reported by DracominoHandler. May end early
+var lineMappings_local:Dictionary[int, int] = {} ## Local line mappings that extend to the full board
 var _lineoffsets:Dictionary[int, int] = {}
 var _missinglines:Dictionary[int, bool] = {}
+var _currentLineSet:Dictionary[int, bool] = {} ## Set of lines that is present in the current line mappings
 
 var rowOffsets:Dictionary[int, int] = {}
 var rowEnds:Dictionary[int, int] = {}
@@ -81,7 +86,8 @@ var _waitingForPieceToGetOutOfTopRow:Piece = null
 var _lineoffset_random:RandomNumberGenerator = RandomNumberGenerator.new()
 var _lineoffset_randomSaveState:int = _lineoffset_random.state
 
-signal lines_cleared(lines:Array)
+signal lines_cleared(lines:Array) # TODO: Replace with line_cleared
+signal line_cleared(line:int)
 signal linesCleared_updated(num:int)
 signal game_over_earned()
 signal game_started()
@@ -388,7 +394,15 @@ static func createBoardObject(objectName:String) -> Node2D: ## Instantiates a bo
 		objectScenePath = "res://object/boardobject/error.tscn"
 	
 	var node:Node = (load(objectScenePath) as PackedScene).instantiate()
+	if node is BoardObject:
+		(node as BoardObject).objectName = objectName
 	if node is Node2D:
+		# Attach a flag holder to the board object so we can keep track of how many is on the board
+		var fh:FlagHolder = FlagHolder.new(FlagHolder.PRIORITY.OBJECT)
+		fh.count("boardobjects_active_"+objectName, "active", 1)
+		fh.count("boardobjects_active", "active", 1)
+		node.add_child(fh)
+
 		return node as Node2D
 	
 	printerr("Board.createBoardObject error: %s is not a Node2D"%objectScenePath)
@@ -431,6 +445,7 @@ func _ready():
 	SignalBus.getSignal("boardeffect_queued").connect(_on_boardeffect_queued)
 	## Reset when changing irregular board
 	SignalBus.getSignal("stateflag_changed", "irregular_board").connect(resetGame)
+	# Generate line offsets
 	_generateLineOffsets()
 	for i:int in range(BOUNDS.end.y):
 		# Make line numbers labels
@@ -474,11 +489,12 @@ func getFocusPiece() -> Piece:
 
 func getCameraFocus() -> Piece:
 	for piece in activePieces:
-		if piece.isFocus or (piece.moveLock and not piece.momentumPhysics and FlagManager.isFlagSet("hard_drop")):
+		if piece.isFocus or piece.isHardDropped:
 			return piece
 	return null
 
 func chooseNewFocusPiece(requestIfNone:bool = false) -> void:
+	touchState.reset()
 	var focusPiece:Piece = null
 	for piece in activePieces:
 		if not piece.moveLock and not piece.placed and not focusPiece:
@@ -511,6 +527,7 @@ func processClearingChunk(chunk:ClearingChunk) -> void:
 			chunk.completed.emit()
 			pushDownRows(chunk)
 			lines_cleared.emit([chunk.mappedLine])
+			line_cleared.emit(chunk.mappedLine)
 			if not clearingChunks.size():
 				checkForEvent(["line_clear"])
 	)
@@ -560,7 +577,7 @@ func requestPiece(allowMultiplePieces:bool = false):
 	if poppedPiece:
 		print("Spawned {pieceName} from {sender}'s {location} in {game}".format({
 			pieceName = poppedPiece.prettyName,
-			sender = "self" if poppedPiece.stateItem.isLocal else poppedPiece.stateItem.senderName,
+			sender = "self" if poppedPiece.stateItem.isLocal else str(poppedPiece.stateItem.senderName),
 			location = poppedPiece.stateItem.locationName,
 			game = poppedPiece.stateItem.gameName,
 		}))
@@ -759,7 +776,10 @@ func checkIfWaitingToChooseNewFocusPiece() -> void: ## Wait for a dropped piece 
 		if isPieceOnTopRow(piece):
 			return
 	if is_instance_valid(_waitingForPieceToGetOutOfTopRow):
-		chooseNewFocusPiece(not effectHandler.willBlockRequestPiece(_waitingForPieceToGetOutOfTopRow.attachedEffects.get("on_lock")))
+		chooseNewFocusPiece(
+			_waitingForPieceToGetOutOfTopRow.isSlowDropped
+			or not effectHandler.willBlockRequestPiece(_waitingForPieceToGetOutOfTopRow.attachedEffects.get("on_lock"))
+		)
 	else:
 		chooseNewFocusPiece(true)
 
@@ -841,8 +861,13 @@ func resetGame():
 		sendDeathLink(deathContext)
 	
 	# Clean up tile space objects	
-	for k:Vector2i in tileSpaces:
-		tileSpaces[k].reset()
+	for space:TileSpace in tileSpaces.values():
+		space.reset()
+
+	# Destroy temporary tile spaces
+	for space:TileSpace in temp_tileSpaces.values():
+		space.destroy()
+	temp_tileSpaces.clear()
 
 	# Clean up temporary objects
 	for ctx:BoardObjectContext in temp_boardObjectLookup.values():
@@ -1011,8 +1036,10 @@ func getFullRows() -> Array[int]:
 		# Figure out if this is a check or not so we can play the correct sound
 		var isMissingLineCheck:bool = false
 		for i in fullRows:
-			var line:int = _linemappings.get(BOUNDS.end.y - i - 1, 0) 
-			isMissingLineCheck = _missinglines.get(line, false)
+			var row:int = BOUNDS.end.y - i - 1
+			if _linemappings.has(row):
+				var line:int = _linemappings.get(row, 0) 
+				isMissingLineCheck = _missinglines.get(line, false)
 		SoundManager.play("lineclear_check" if isMissingLineCheck else "lineclear")
 	return fullRows
 
@@ -1131,23 +1158,41 @@ func updateAllGhosts():
 				relativePositions[piece] += piece.fallDirection
 
 # Tile space helpers
-func getTileSpace(coordinates:Vector2i) -> TileSpace:
+func getTileSpace(coordinates:Vector2i) -> TileSpace: ## Get a real tile space
 	return tileSpaces.get(coordinates, null)
 
-func makeOrGetTileSpace(coordinates:Vector2i) -> TileSpace:
+func getTempTileSpace(coordinates:Vector2i) -> TileSpace: ## Get a temporary tile space
+	return temp_tileSpaces.get(coordinates, null)
+
+func makeOrGetTileSpace(coordinates:Vector2i) -> TileSpace: ## Make a real tile space
 	var space:TileSpace = tileSpaces.get(coordinates, null)
 	if space is not TileSpace:
 		space = TileSpace.new(coordinates)
 		tileSpaces[coordinates] = space
 	return space
 
-func getTileSpaceAtMapCoord(mapCoordinates:Vector2i) -> TileSpace: ## Get the correlating tile space at the board's native coordinates
-	var tileSpaceCoordinates:Vector2i = mapToTileSpaceCoordinates(mapCoordinates)
-	return getTileSpace(tileSpaceCoordinates)
+func makeOrGetTempTileSpace(coordinates:Vector2i) -> TileSpace: ## Make a temporary tile space
+	var space:TileSpace = temp_tileSpaces.get(coordinates, null)
+	if space is not TileSpace:
+		space = TileSpace.new(coordinates)
+		temp_tileSpaces[coordinates] = space
+	return space
 
-func makeOrGetTileSpaceAtMapCoord(mapCoordinates:Vector2i) -> TileSpace: ## Make the correlating tile space at the board's native coordinates
+func getTileSpaceAtMapCoord(mapCoordinates:Vector2i) -> TileSpace: ## Get the correlating tile space (real or temporary) at the board's native coordinates
 	var tileSpaceCoordinates:Vector2i = mapToTileSpaceCoordinates(mapCoordinates)
-	return makeOrGetTileSpace(tileSpaceCoordinates)
+	if isMappedCoordinates(mapCoordinates):
+		return getTileSpace(tileSpaceCoordinates)
+	return getTempTileSpace(tileSpaceCoordinates)
+
+func makeOrGetTileSpaceAtMapCoord(mapCoordinates:Vector2i) -> TileSpace: ## Make the correlating tile space (real or temporary) at the board's native coordinates
+	var tileSpaceCoordinates:Vector2i = mapToTileSpaceCoordinates(mapCoordinates)
+	if isMappedCoordinates(mapCoordinates):
+		return makeOrGetTileSpace(tileSpaceCoordinates)
+	return makeOrGetTempTileSpace(tileSpaceCoordinates)
+
+func isMappedCoordinates(mapCoordinates:Vector2i) -> bool:
+	var _row:int = BOUNDS.end.y - mapCoordinates.y - 1 # Get row counting from the bottom
+	return _linemappings.has(_row)
 
 func registerBoardObjectIfNotAlready(state:DracominoHandler.StateBoardObject) -> void: ## Adds board object to lookups if not there already
 	if state.index >= 0:
@@ -1158,7 +1203,10 @@ func registerBoardObjectIfNotAlready(state:DracominoHandler.StateBoardObject) ->
 			boardObjectLookup[state.index] = ctx
 	else:
 		if not temp_boardObjectLookup.has(state):
-			var space:TileSpace = makeOrGetTileSpace(state.coordinates)
+			var space:TileSpace = (
+				makeOrGetTileSpace(state.coordinates) if _currentLineSet.get(state.coordinates.y, false)
+				else makeOrGetTempTileSpace(state.coordinates)
+			)
 			var ctx:BoardObjectContext = BoardObjectContext.new(state)
 			space.addObject(ctx)
 			temp_boardObjectLookup[state] = ctx
@@ -1179,7 +1227,7 @@ func unregisterBoardObject(state:DracominoHandler.StateBoardObject) -> void: ## 
 
 func mapToTileSpaceCoordinates(mapCoordinates:Vector2i) -> Vector2i:
 	var _row:int = BOUNDS.end.y - mapCoordinates.y - 1 # Get row counting from the bottom
-	var line:int = _linemappings.get(_row, 0) # Get line this row is mapped to
+	var line:int = lineMappings_local.get(_row, 0) # Get line this row is mapped to
 	var tileSpaceCoordinates:Vector2i = Vector2i(mapCoordinates.x - BOUNDS.position.x, line)
 	tileSpaceCoordinates.x -= _lineoffsets.get(line, 0) # Adjust from offset
 	return tileSpaceCoordinates
@@ -1188,6 +1236,17 @@ func mapToTileSpaceCoordinates(mapCoordinates:Vector2i) -> Vector2i:
 func _input(event: InputEvent) -> void:
 	if event.is_action_type():
 		inputTimer.reset()
+	
+	# Reset pressed state without handling event
+	if event is InputEventMouseButton:
+		inputTimer.reset()
+		if not event.pressed and touchState.isPressed() and event.button_index == MOUSE_BUTTON_LEFT:
+			touchState.release_mouse()
+			if Config.getSetting("mouseControls", false):
+				var focusPiece:Piece = getFocusPiece()
+				if focusPiece:
+					if touchState.getDragVelocity().y > TOUCH_DRAG_HARD_DROP_SPEED / max(0.1, Config.getSetting("hardDropDragSensitivity", 1.0)):
+						_on_hardDrop_input(focusPiece)
 
 func _unhandled_input(event: InputEvent) -> void:
 	var focusPiece:Piece = getFocusPiece()
@@ -1222,28 +1281,40 @@ func _unhandled_input(event: InputEvent) -> void:
 					holdSlotCycleTimer.timeout.connect(_on_holdSlotCycleTimer_timeout.bind(fn))
 			get_viewport().set_input_as_handled()
 			return
+	# Mouse press
+	if event is InputEventMouseButton:
+		if event.pressed and Config.getSetting("mouseControls", false):
+			match event.button_index:
+				MOUSE_BUTTON_LEFT:
+					touchState.press_mouse()
+		return
+	elif event is InputEventMouseMotion:
+		touchState.accumulateDrag(event.screen_relative)
 
 	if focusPiece == null: return
-	
 	# Stuff that requires an active piece
 	if event.is_action_pressed("hardDrop") and Input.is_action_just_pressed("hardDrop"): # Double check to ignore events from slight axis movement
-		if focusPiece.momentumPhysics:
-			focusPiece.gravityDrop()
-		else:
-			if FlagManager.isFlagSet("hard_drop"):
-				focusPiece.hardDrop()
-			elif (
-				ALLOW_GRAVITY_DROP
-				and FlagManager.isFlagSet("gravity")
-				and activePieces.size() < MAX_PIECES
-				# Only gravity drop if it's not your last piece
-				and (countNonlockedPieces() > 1 or (previewStorage and previewStorage.getNumStored()))
-			):
-				focusPiece.gravityDrop()
+		_on_hardDrop_input(focusPiece)
 	else:
 		return
 	
 	get_viewport().set_input_as_handled()
+
+func _on_hardDrop_input(focusPiece:Piece) -> bool: ## Return true when input should be handled
+	if focusPiece.momentumPhysics:
+		focusPiece.gravityDrop()
+	else:
+		if FlagManager.isFlagSet("hard_drop"):
+			focusPiece.hardDrop()
+		elif (
+			ALLOW_GRAVITY_DROP
+			and FlagManager.isFlagSet("gravity")
+			and activePieces.size() < MAX_PIECES
+			# Only gravity drop if it's not your last piece
+			and (countNonlockedPieces() > 1 or (previewStorage and previewStorage.getNumStored()))
+		):
+			focusPiece.gravityDrop()
+	return true
 
 func _on_holdSlotCycleTimer_timeout(callback:Callable):
 	callback.call()
@@ -1292,10 +1363,13 @@ func _on_Piece_ghost_cells_requested(_piece:Piece, _ghost:GhostPiece):
 	updateAllGhosts()
 
 func _on_Piece_focus_lost(piece:Piece):
-	if not piece.momentumPhysics and FlagManager.isFlagSet("hard_drop") and is_instance_valid(piece) and isPieceOnTopRow(piece):
+	if piece.isHardDropped and is_instance_valid(piece) and isPieceOnTopRow(piece):
 		_waitingForPieceToGetOutOfTopRow = piece
 	else:
-		chooseNewFocusPiece(not effectHandler.willBlockRequestPiece(null if not is_instance_valid(piece) else piece.attachedEffects.get("on_lock")))
+		chooseNewFocusPiece(
+			piece.isSlowDropped
+			or not effectHandler.willBlockRequestPiece(null if not is_instance_valid(piece) else piece.attachedEffects.get("on_lock"))
+		)
 
 func _on_Piece_tree_exiting(piece:Piece): # Fallback if piece didn't delete properly
 	activePieces.erase(piece)
@@ -1317,9 +1391,12 @@ func _on_newPieceObtained():
 
 func _on_DracominoHandler_slot_context_hash_updated(_slotContextHash:int) -> void:
 	# New seed loaded so do a full cleanup
-	for k:Vector2i in tileSpaces:
-		tileSpaces[k].destroy()
+	for space:TileSpace in tileSpaces.values():
+		space.destroy()
 	tileSpaces.clear()
+	for space:TileSpace in temp_tileSpaces.values():
+		space.destroy()
+	temp_tileSpaces.clear()
 	boardObjectLookup.clear()
 	temp_boardObjectLookup.clear()
 	# Reseed random
@@ -1330,16 +1407,27 @@ func _on_DracominoHandler_slot_context_hash_updated(_slotContextHash:int) -> voi
 
 func _on_DracominoState_line_mappings_updated(lineMappings:Dictionary = _linemappings) -> void:
 	_linemappings = lineMappings
+	lineMappings_local = lineMappings.duplicate()
+	_currentLineSet.clear()
+
+	# Extend local linemappings
+	for i:int in range(lineNumberLabels.size()):
+		if not lineMappings_local.has(i) and lineMappings_local.has(i-1):
+			lineMappings_local[i] = lineMappings_local.get(i-1, 0) + 1
 
 	# Clear background
 	if _is_irregular_board:
 		backgroundTileMap.clear()
 
 	for i:int in range(lineNumberLabels.size()):
+		var renderLine:bool = false
+		if lineMappings.has(i):
+			renderLine = true
+			_currentLineSet[lineMappings[i]] = true
 		# Re-number the labels
-		var line:int = lineMappings.get(i, 0)
+		var line:int = lineMappings_local.get(i, 0)
 		var _offset:int = _lineoffsets.get(line, 0)
-		lineNumberLabels[i].text = str(line + 1)
+		lineNumberLabels[i].text = str(line + 1) if renderLine else ""
 		lineNumberLabels[i].modulate = Color.WHITE if _missinglines.get(line, false) else Color8(0x55,0x55,0x55) # Make dark if collected
 		var _p:Node2D = lineNumberLabels[i].get_parent()
 		if _p is Node2D:
@@ -1358,7 +1446,7 @@ func _on_DracominoState_line_mappings_updated(lineMappings:Dictionary = _linemap
 			# Draw board
 			if _is_irregular_board:
 				backgroundTileMap.set_cell(mapCoord, 0, BACKGROUND_TILE_ATLAS_COORD)
-			var space:TileSpace = getTileSpace(vec)
+			var space:TileSpace = getTileSpace(vec) if renderLine else getTempTileSpace(vec)
 			if space:
 				for ctx:BoardObjectContext in space.allObjects:
 					# Create if it doesn't exist
@@ -1374,6 +1462,7 @@ func _on_DracominoState_line_mappings_updated(lineMappings:Dictionary = _linemap
 							bo.attachTimerAndOffset(syncTimer, line)
 							# Connect signal
 							if ctx.state:
+								bo.attachState(ctx.state)
 								bo.collected.connect(collectBoardObject.bind(ctx.state))
 					# Move into the proper place
 					ctx.node.position = map_to_local(mapCoord)
@@ -1384,12 +1473,12 @@ func _on_DracominoState_missing_lines_updated(lineLocs: Dictionary[int, bool]) -
 
 func _on_DracominoHandler_board_objects_updated(lookup:Dictionary[int, DracominoHandler.StateBoardObject]) -> void:
 	# Add anything that doesn't exist
-	for index:int in lookup:
+	for index:int in lookup.keys():
 		var state:DracominoHandler.StateBoardObject = lookup[index]
 		registerBoardObjectIfNotAlready(state)
 
 	# Remove anything that's disappeared
-	for index:int in boardObjectLookup:
+	for index:int in boardObjectLookup.keys():
 		if not lookup.has(index):
 			unregisterBoardObject(boardObjectLookup[index].state)
 	_on_DracominoState_line_mappings_updated()
@@ -1428,21 +1517,27 @@ func _on_effect_impatience():
 func _on_effect_web():
 	SoundManager.play("trap")
 	# Get a list of empty spaces
-	var validMapCoords:Array[Vector2i] = []
+	var validTileSpaceCoords:Array[Vector2i] = []
 	for y in range(EFFECT_WEB_BOUNDS.position.y, EFFECT_WEB_BOUNDS.end.y):
 		for x in range(rowOffsets.get(y, EFFECT_WEB_BOUNDS.position.x), rowEnds.get(y, EFFECT_WEB_BOUNDS.end.x)):
 			var vec:Vector2i = Vector2i(x, y)
 			if not isTileFilled(vec):
 				var space:TileSpace = getTileSpaceAtMapCoord(vec)
 				if not space or not space.hasObjects():
-					validMapCoords.append(mapToTileSpaceCoordinates(vec))
+					validTileSpaceCoords.append(mapToTileSpaceCoordinates(vec))
 
 	# Make webs
 	for i in range(EFFECT_WEB_NUM_TO_SPAWN):
-		if validMapCoords.is_empty():
+		if validTileSpaceCoords.is_empty():
 			break
-		var mapCoords:Vector2i = validMapCoords.pop_at(randi_range(0, validMapCoords.size()-1))
-		var state:DracominoHandler.StateBoardObject = DracominoHandler.StateBoardObject.new(mapCoords, &"web")
+		var coords:Vector2i = validTileSpaceCoords.pop_at(randi_range(0, validTileSpaceCoords.size()-1))
+		var state:DracominoHandler.StateBoardObject = DracominoHandler.StateBoardObject.new(coords, &"web")
+		# Bind to a line in this act
+		state.homeLine = coords.y
+		var _linemapping_values:Array[int] = _linemappings.values()
+		while state.homeLine >= 0 and not _linemapping_values.has(state.homeLine):
+			state.homeLine -= 1
+		#
 		var ctx:BoardObjectContext = BoardObjectContext.new(state)
 		registerBoardObjectIfNotAlready(state)
 
@@ -1454,3 +1549,9 @@ func _on_boardeffect_queued():
 
 func _on_versusMode_setting_changed():
 	if effectHandler: effectHandler.allowTriggeringEffects = not FlagManager.isFlagSet("versus_mode")
+
+func _on_drag_action_activated(action:StringName, isEcho:bool = false):
+	var focusPiece:Piece = getFocusPiece()
+	if focusPiece == null: return
+	match action:
+		"hardDrop": _on_hardDrop_input(focusPiece)

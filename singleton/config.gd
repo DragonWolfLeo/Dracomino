@@ -4,16 +4,20 @@ signal setting_changed(setting:StringName)
 
 @onready var versionNum:String = getVersionNum()
 var versionCompatible:String = "0.0.0"
+var version_updateNewsCurrent:String = "0.3.5"
 var debugMode:bool:
 	set(value):
 		changeSetting("debug", false, false)
 	get():
 		return getSetting("debug", false)
 var showHints := true
+var isNewVersion:bool = false
 @onready var isWeb:bool = OS.get_name() == "Web"
+@onready var isMobile:bool = OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+@onready var isEditor:bool = OS.has_feature("editor")
 var SAVEFILEPATH = "user://auto.save"
 var CONFIGPATH = "user://config.json"
-const DEFAULT_SETTINGS:Dictionary[StringName, Variant] = {
+@onready var DEFAULT_SETTINGS:Dictionary[StringName, Variant] = {
 	# Debug
 	debug = false,
 	# Audio
@@ -22,6 +26,8 @@ const DEFAULT_SETTINGS:Dictionary[StringName, Variant] = {
 	volume_sfx = 100.0,
 	volume_voice = 100.0,
 	# Game
+	auto_scaleUI = true,
+	showTuning = false,
 	auto_scaling = true,
 	gravity = 1.0,
 	lockDelay = 1.0,
@@ -29,16 +35,25 @@ const DEFAULT_SETTINGS:Dictionary[StringName, Variant] = {
 	horizontal_speed = 1.0,
 	softDrop_repeatDelay = 1.0,
 	horizontal_repeatDelay = 1.0,
+	hardDropDragSensitivity = 1.0,
 	fishResisting = true,
 	allowUnfocusedInputs = false,
 	showAnnouncements = true,
+	# Save index
+	previousSaveFile = 0,
+	autosave = true,
+	# Controls
+	mouseControls = isMobile,
 }
-var settings:Dictionary[StringName, Variant] = DEFAULT_SETTINGS.duplicate()
-var VERSION_UPGRADES:Dictionary[String, Callable] = {
-	"0.2.2.1": func(data:Dictionary): # TODO: Delete on next major version
-		if data.get("gravity") is float: # Try to preserve current gravity settings
-			data["gravity"] = snapped(data["gravity"]*0.8, 0.1) as float
-}
+@onready var settings:Dictionary[StringName, Variant] = DEFAULT_SETTINGS.duplicate()
+## Features that will satisfy requirements in slot data
+var FEATURES:Array[StringName] = []
+## Features that will force a seed to be invalid if a requirement
+var DISABLED_FEATURES:Array[StringName] = [
+	"story",
+]
+var VERSION_UPGRADES:Dictionary[StringName, Callable] = {}
+var lazySaver:DracominoUtil.LazyCaller = DracominoUtil.LazyCaller.Make(self, saveConfig, 3)
 
 func _ready():
 	loadConfig()
@@ -49,6 +64,9 @@ func loadConfig():
 	if !FileAccess.file_exists(path): return
 	
 	var data:Dictionary = UserData.loadDataFromFile(path)
+	if data.get("error"):
+		printerr("Error loading config file (Error %s"%data.get("error"))
+		data = {}
 	UserData.upgradeDataToCurrentVersion(data, VERSION_UPGRADES)
 	import(data)
 	
@@ -56,21 +74,13 @@ func loadConfig():
 	SoundManager.setVolume("Music", getSetting("volume_music", 100.0))
 	SoundManager.setVolume("Sfx", getSetting("volume_sfx", 100.0))
 	SoundManager.setVolume("Voice", getSetting("volume_voice", 100.0))
+
+	if UserData.versionIsOlderThan(str(data.get("version_lastUpdateNewsSeen", data.get("versionNum", ""))), version_updateNewsCurrent):
+		isNewVersion = true
+		changeSetting("version_lastUpdateNewsSeen", version_updateNewsCurrent)
 	
 func saveConfig():
 	UserData.saveDataToFile(export(), CONFIGPATH)
-
-var _saveTimer:SceneTreeTimer
-func lazySaveConfig(): ## A lazy, less frequent save function
-	if _saveTimer:
-		# Trying to save again, so queue it
-		if not _saveTimer.timeout.is_connected(saveConfig):
-			_saveTimer.timeout.connect(saveConfig, CONNECT_ONE_SHOT)
-		return
-	# No timer is running so save and start one
-	saveConfig()
-	_saveTimer = get_tree().create_timer(3)
-	_saveTimer.timeout.connect(set.bind("_saveTimer", null), CONNECT_ONE_SHOT)
 
 func exportVersion() -> Dictionary:
 	return {
@@ -93,7 +103,7 @@ func changeSetting(key:StringName, value:Variant, saveAfterwards:bool = true) ->
 		settings[key] = value
 		setting_changed.emit(key)
 		if saveAfterwards:
-			lazySaveConfig()
+			lazySaver.lazyCall()
 
 func getSetting(key:StringName, fallback:Variant = null) -> Variant:
 	return settings.get(key, DEFAULT_SETTINGS.get(key, fallback))

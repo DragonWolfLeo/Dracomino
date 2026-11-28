@@ -1,3 +1,20 @@
+Version 0.3.5 (2026 November 28)
+ - Add saving and loading
+ - Add basic mobile support
+ - Add mouse and touch controls option
+ - Show different coin variations based on the item type they hold
+ - You can play offline and receive your local items
+ - Picked up items for other players now show a message
+ - Traps no longer reset now that progress is saved
+ - Piece spawning when a piece is slow-dropped is no longer interrupted by fishing
+ - Add new dialogue text progress sound
+ - Game scale now adjusts based on screen size (can be disabled in options)
+
+Version 0.3.4.1 (2026 November 14)
+ - Fix mouse wheel scrolling on console and act select
+ - Fix checkpoint updating
+ - Prevent checkpoints re-announcing when reconnecting
+
 Version 0.3.4 (2026 November 6)
  - Add checkpoint system
  - Add Spider Web Trap and Spin Spin. Not available in the APWorld yet, but can trigger through Random Trap or Trap Link.

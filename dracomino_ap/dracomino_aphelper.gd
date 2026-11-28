@@ -40,7 +40,7 @@ func _ready() -> void:
 	if OS.is_debug_build():
 		Archipelago.cmd_manager.debug_hidden = false
 	AP.log(Archipelago.AP_CLIENT_VERSION)
-	Archipelago.creds.updated.connect((Archipelago.config as DracominoConfigManager).update_credentials)
+	Archipelago.creds_updated.connect((Archipelago.config as DracominoConfigManager).update_credentials)
 
 	Archipelago.load_console(get_parent(), false)
 
@@ -48,9 +48,6 @@ func _ready() -> void:
 
 	# Nonlocal item sends option
 	Archipelago.AP_HIDE_NONLOCAL_ITEMSENDS = not Config.getSetting("showNonlocalItemSends", false)
-	SignalBus.getSignal("setting_changed", "showNonlocalItemSends").connect(
-		func(): Archipelago.AP_HIDE_NONLOCAL_ITEMSENDS = not Config.getSetting("showNonlocalItemSends", false)
-	)
 	# Set up option controls
 	btn_deathLink = get_parent().find_child("Btn_DeathLink")
 	# Death link toggle
