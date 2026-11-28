@@ -258,6 +258,7 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Exit"
 script = ExtResource("6_2xfe4")
+pressSound = &""
 
 [node name="FileSelectScreen" parent="TitleScreen/MenuLimitHeight/MenuBottomAnchor/Menus" instance=ExtResource("7_45wws")]
 unique_name_in_owner = true
