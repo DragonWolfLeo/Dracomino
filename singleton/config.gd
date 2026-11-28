@@ -4,12 +4,14 @@ signal setting_changed(setting:StringName)
 
 @onready var versionNum:String = getVersionNum()
 var versionCompatible:String = "0.0.0"
+var version_updateNewsCurrent:String = "0.3.5"
 var debugMode:bool:
 	set(value):
 		changeSetting("debug", false, false)
 	get():
 		return getSetting("debug", false)
 var showHints := true
+var isNewVersion:bool = false
 @onready var isWeb:bool = OS.get_name() == "Web"
 @onready var isMobile:bool = OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 @onready var isEditor:bool = OS.has_feature("editor")
@@ -72,6 +74,10 @@ func loadConfig():
 	SoundManager.setVolume("Music", getSetting("volume_music", 100.0))
 	SoundManager.setVolume("Sfx", getSetting("volume_sfx", 100.0))
 	SoundManager.setVolume("Voice", getSetting("volume_voice", 100.0))
+
+	if UserData.versionIsOlderThan(str(data.get("version_lastUpdateNewsSeen", data.get("versionNum", ""))), version_updateNewsCurrent):
+		isNewVersion = true
+		changeSetting("version_lastUpdateNewsSeen", version_updateNewsCurrent)
 	
 func saveConfig():
 	UserData.saveDataToFile(export(), CONFIGPATH)

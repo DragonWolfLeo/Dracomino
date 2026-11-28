@@ -311,9 +311,15 @@ mouse_filter = 2
 layout_mode = 2
 text = "Changelog"
 
+[node name="Button_UpdateNews" type="Button" parent="TitleScreen/Footer/VersionLabel/HBoxContainer"]
+layout_mode = 2
+text = "Update News
+"
+
 [node name="Button_Licenses" type="Button" parent="TitleScreen/Footer/VersionLabel/HBoxContainer"]
 layout_mode = 2
 text = "Licenses"
 
 [connection signal="pressed" from="TitleScreen/Footer/VersionLabel/HBoxContainer/Button_ChangeLog" to="TitleScreen" method="_on_ButtonChangeLog_pressed"]
+[connection signal="pressed" from="TitleScreen/Footer/VersionLabel/HBoxContainer/Button_UpdateNews" to="TitleScreen" method="_on_ButtonUpdateNews_pressed"]
 [connection signal="pressed" from="TitleScreen/Footer/VersionLabel/HBoxContainer/Button_Licenses" to="TitleScreen" method="_on_ButtonLicenses_pressed"]

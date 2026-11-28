@@ -11,6 +11,7 @@ extends RichTextLabel
 			_renderText.call_deferred()
 
 @export var showTitles:bool = true
+@export var scrollable:bool = true
 
 var scrollbar:VScrollBar
 
@@ -37,8 +38,12 @@ func _renderTextHint() -> void:
 
 func _ready() -> void:
 	if Engine.is_editor_hint(): return
-	visibility_changed.connect(_on_visibility_changed)
-	scrollbar = get_v_scroll_bar()
+	if scrollable:
+		visibility_changed.connect(_on_visibility_changed)
+		scrollbar = get_v_scroll_bar()
+	else:
+		process_mode = PROCESS_MODE_DISABLED
+		set_process_input(false)
 
 func _enter_tree() -> void:
 	_on_visibility_changed()

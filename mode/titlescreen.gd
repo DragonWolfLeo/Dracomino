@@ -9,6 +9,8 @@ extends Control
 
 var CHANGELOG_WINDOW_SCENE:PackedScene = load("res://ui/changelog_window.tscn")
 var LICENSES_WINDOW_SCENE:PackedScene = load("res://ui/licenses_window.tscn")
+var UPDATE_NEWS_WINDOW_SCENE:PackedScene = load("res://ui/updatenews_window.tscn")
+static var AUTO_UPDATE_NEWS_POPUP_TIME:float = 1.5
 
 # === Virtuals ===
 func _ready() -> void:
@@ -36,6 +38,9 @@ func _ready() -> void:
 	var btn_New:Button = %Button_New
 	if btn_New is Button:
 		btn_New.pressed.connect(showSubmenu.bind(SUBMENU.NEW_GAME))
+
+	var tween:Tween = create_tween()
+	tween.tween_callback(checkIsNewVersion).set_delay(AUTO_UPDATE_NEWS_POPUP_TIME)
 
 func _gui_input(event: InputEvent) -> void:
 	if (
@@ -65,6 +70,11 @@ func showSubmenu(menu:Control = SUBMENU.MAIN) -> void: ## Show menu while hiding
 		v.visible = menu == v
 
 	grab_focus()
+
+func checkIsNewVersion() -> void:
+	if Config.isNewVersion:
+		_on_ButtonUpdateNews_pressed()
+		Config.isNewVersion = false
 	
 # === Events ===
 func _on_ButtonChangeLog_pressed() -> void:
@@ -73,6 +83,10 @@ func _on_ButtonChangeLog_pressed() -> void:
 
 func _on_ButtonLicenses_pressed() -> void:
 	var _window:Window = LICENSES_WINDOW_SCENE.instantiate() as Window
+	_window.popup_exclusive_centered(self)
+
+func _on_ButtonUpdateNews_pressed() -> void:
+	var _window:Window = UPDATE_NEWS_WINDOW_SCENE.instantiate() as Window
 	_window.popup_exclusive_centered(self)
 
 func _on_submenu_hidden(menu:Control) -> void:
