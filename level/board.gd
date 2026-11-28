@@ -14,7 +14,7 @@ var EFFECT_IMPATIENCE_NUM_PIECES_TO_SPAWN:int = 2
 var EFFECT_WEB_NUM_TO_SPAWN:int = 3
 var EFFECT_WEB_BOUNDS := BOUNDS.grow_individual(0, -8, 0, -1)
 var DELAYED_EFFECT_CONTEXT_DURATION:float = 1.3
-var TOUCH_DRAG_HARD_DROP_SPEED:float = 2000 # Pixels per second you must drag to hard drop
+var TOUCH_DRAG_HARD_DROP_SPEED:float = 3000 # Pixels per second you must drag to hard drop
 
 static var ACTIVE_TILE_ATLAS_ROW:int = 0
 static var SET_TILE_ATLAS_ROW:int = 1
@@ -1245,7 +1245,7 @@ func _input(event: InputEvent) -> void:
 			if Config.getSetting("mouseControls", false):
 				var focusPiece:Piece = getFocusPiece()
 				if focusPiece:
-					if touchState.getDragVelocity().y > TOUCH_DRAG_HARD_DROP_SPEED:
+					if touchState.getDragVelocity().y > TOUCH_DRAG_HARD_DROP_SPEED / max(0.1, Config.getSetting("hardDropDragSensitivity", 1.0)):
 						_on_hardDrop_input(focusPiece)
 
 func _unhandled_input(event: InputEvent) -> void:

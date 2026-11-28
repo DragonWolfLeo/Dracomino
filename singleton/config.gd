@@ -32,6 +32,7 @@ var CONFIGPATH = "user://config.json"
 	horizontal_speed = 1.0,
 	softDrop_repeatDelay = 1.0,
 	horizontal_repeatDelay = 1.0,
+	hardDropDragSensitivity = 1.0,
 	fishResisting = true,
 	allowUnfocusedInputs = false,
 	showAnnouncements = true,

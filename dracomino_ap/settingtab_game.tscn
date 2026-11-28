@@ -220,3 +220,11 @@ layout_mode = 2
 targetSetting = &"horizontal_repeatDelay"
 settingName = "Horizontal Repeat Delay"
 onlyVisibleOnSetting = &"showTuning"
+
+[node name="SliderSetting_HardDropDragSensitivity" parent="MarginContainer/VBoxContainer" instance=ExtResource("2_mtsfg")]
+layout_mode = 2
+tooltip_text = "Reduce the drag speed needed to trigger a hard drop"
+targetSetting = &"hardDropDragSensitivity"
+settingName = "Hard Drop Drag Sensitivity"
+maxValue = 4.0
+onlyVisibleOnSetting = &"mouseControls"
