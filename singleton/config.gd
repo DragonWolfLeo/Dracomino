@@ -24,6 +24,7 @@ var CONFIGPATH = "user://config.json"
 	volume_sfx = 100.0,
 	volume_voice = 100.0,
 	# Game
+	showTuning = false,
 	auto_scaling = true,
 	gravity = 1.0,
 	lockDelay = 1.0,
