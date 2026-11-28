@@ -1,14 +1,14 @@
-Version 0.3.5 (dev-beta)
+Version 0.3.5 (2026 November 28)
  - Add saving and loading
  - Add basic mobile support
- - Add mouse and touch controls setting to the debug menu
- - Coins reflect the item class of the item they hold
- - Local items can be received while offline
+ - Add mouse and touch controls option
+ - Show different coin variations based on the item type they hold
+ - You can play offline and receive your local items
  - Picked up items for other players now show a message
- - Fix traps resetting when reconnecting during a session
+ - Traps no longer reset now that progress is saved
  - Piece spawning when a piece is slow-dropped is no longer interrupted by fishing
  - Add new dialogue text progress sound
- - Behinds-the-scenes changes in preparation for story mode
+ - Game scale now adjusts based on screen size (can be disabled in options)
 
 Version 0.3.4.1 (2026 November 14)
  - Fix mouse wheel scrolling on console and act select
