@@ -31,6 +31,7 @@ func _ready() -> void:
 			btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			if MENU_BUTTON_SCRIPT:
 				btn.set_script(MENU_BUTTON_SCRIPT)
+				btn.set("pressSound", &"")
 			var fileNum:StringName = v["fileNum"]
 			_changeButtonTextToIndexSaveSlotName(btn, fileNum)
 			var saveInfo_updated:Signal = SignalBus.getSignal("saveInfo_updated", int(fileNum))
