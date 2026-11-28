@@ -73,12 +73,19 @@ func _setUpSingletonSignals() -> void: # Set up signals to singleton objects
 		func(): Archipelago.AP_HIDE_NONLOCAL_ITEMSENDS = not Config.getSetting("showNonlocalItemSends", false)
 	)
 
+	# Update viewport when game scaling is disabled
+	SignalBus.getSignal("setting_changed", "auto_scaleUI").connect(_on_gameViewport_size_changed)
+
 func _on_gameViewport_size_changed() -> void:
-	# Zoom in viewport based on screen size
-	var targetXScale:int = floori(gameViewport.size.x/NATIVE_VIEWPORT_SIZE.x)
-	var targetYScale:int = ceili(gameViewport.size.y/NATIVE_VIEWPORT_SIZE.y)
-	globalZoom = max(1, min(targetXScale, targetYScale))
-	gameViewport.size_2d_override = gameViewport.size / globalZoom
+	if Config.getSetting("auto_scaleUI", true):
+		# Zoom in viewport based on screen size
+		var targetXScale:int = floori(gameViewport.size.x/NATIVE_VIEWPORT_SIZE.x)
+		var targetYScale:int = ceili(gameViewport.size.y/NATIVE_VIEWPORT_SIZE.y)
+		globalZoom = max(1, min(targetXScale, targetYScale))
+		gameViewport.size_2d_override = gameViewport.size / globalZoom
+	else:
+		globalZoom = 1
+		gameViewport.size_2d_override = gameViewport.size
 
 func loadMainScene():
 	get_tree().change_scene_to_file("res://singleton/main.tscn") # Overwrite the previous version's scene

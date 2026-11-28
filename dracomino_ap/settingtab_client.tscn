@@ -57,6 +57,13 @@ text = "Autosave"
 script = ExtResource("3_6wts0")
 optionKey = "autosave"
 
+[node name="Btn_AutoScaleUI" type="CheckButton" parent="MarginContainer/Row/Col1"]
+layout_mode = 2
+tooltip_text = "Scale entire window based on screen size"
+text = "Auto Scale UI"
+script = ExtResource("3_6wts0")
+optionKey = "auto_scaleUI"
+
 [node name="Btn_ShowNonlocalItemSends" type="CheckButton" parent="MarginContainer/Row/Col1"]
 layout_mode = 2
 tooltip_text = "Show messages for item-sends that do not involve you"
