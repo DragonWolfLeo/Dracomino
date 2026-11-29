@@ -43,9 +43,9 @@ func _ready() -> void:
 	var tween:Tween = create_tween()
 	tween.tween_callback(checkIsNewVersion).set_delay(AUTO_UPDATE_NEWS_POPUP_TIME)
 
-	if Config.isWeb and Config.isMobile:
-		var tween2:Tween = create_tween()
-		tween2.tween_callback(makeWebNoticePopup).set_delay(AUTO_UPDATE_NEWS_POPUP_TIME)
+	# if Config.isWeb and Config.isMobile:
+	# 	var tween2:Tween = create_tween()
+	# 	tween2.tween_callback(makeWebNoticePopup).set_delay(AUTO_UPDATE_NEWS_POPUP_TIME)
 
 func _gui_input(event: InputEvent) -> void:
 	if (

@@ -9,6 +9,7 @@ var targetSaveSlotName:String = "File 0"
 var globalZoom:int = 1
 
 @onready var gameViewport:SubViewport = %GameViewport
+@onready var subviewportContainer:SubViewportContainer = $SubViewportContainer
 
 var NATIVE_VIEWPORT_SIZE:Vector2i = Vector2i(540, 540)
 
@@ -26,7 +27,11 @@ func changeMode(packedScene:PackedScene):
 		mode = null
 		isLoaded = false
 	mode = packedScene.instantiate()
-	gameViewport.add_child(mode)
+	# Don't use subviewport on mobile web because it's bugged
+	if Config.isMobile and Config.isWeb:
+		add_child(mode)
+	else:
+		gameViewport.add_child(mode)
 
 func _ready():
 	gameViewport.size_changed.connect(_on_gameViewport_size_changed)
@@ -35,6 +40,10 @@ func _ready():
 
 	if Config.isMobile and not Config.isEditor:
 		updateMobileMargin()
+
+	# Don't use subviewport on mobile web because it's bugged
+	if Config.isMobile and Config.isWeb:
+		subviewportContainer.hide()
 
 func _process(_delta: float) -> void:
 	if Config.isMobile and not Config.isEditor:

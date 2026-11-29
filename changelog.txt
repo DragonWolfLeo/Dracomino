@@ -1,6 +1,6 @@
 Version 0.3.5 (2026 November 28)
  - Add saving and loading
- - Add Android support
+ - Add basic mobile support
  - Add mouse and touch controls option
  - Show different coin variations based on the item type they hold
  - You can play offline and receive your local items
