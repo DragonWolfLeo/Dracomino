@@ -14,7 +14,7 @@ you'll have to collect more to reach further in a run.
 
 ## What is the goal of Dracomino?
 
-The goal is to clear a number of lines in a single run. You can set this goal in your options.
+The goal is to clear a total number of lines. Checkpoints are available every 20 lines. You can set this goal in your options.
 
 ## What are location checks in Dracomino?
 
@@ -30,8 +30,9 @@ coins are revealed.
   - Host the resulting zip file either with Archipelago or [the website](https://archipelago.gg/uploads)
 
   - Choose how you'll play Dracomino
-    - [Windows and Linux Builds](https://github.com/DragonWolfLeo/Dracomino/releases/latest)
+    - [Windows, Linux, and Android Builds](https://github.com/DragonWolfLeo/Dracomino/releases/latest)
     - [Web Version](https://dragonwolfleo.github.io/Dracomino/) May not work in all browsers. If it fails to load, try another browser.
+      - Playing on mobile web may have issues (mostly the ability to type). The Android app may not have this issue, however.
     - From source. You can run the project in [Godot 4.4.x](https://godotengine.org/download/archive/4.4.1-stable/)
 
 ## In Beta
@@ -42,21 +43,19 @@ This is playable with either keyboard or controller. Abilities and stuff will re
 (Not rebindable right now. Edit in Godot if you want to change it. It's quite easy.)
  - **Movement:** WASD/Arrow Keys/D-pad
  - **Soft Drop:** Down
- - **Hard Drop:** Up
- - **Rotate Clockwise:** E/X/Joypad Right Action
- - **Rotate Counterclockwise:** Q/Z/Joypad Bottom Action
+ - **Hard Drop:** Up, Swipe Down (Mouse/Touch controls)
+ - **Rotate Clockwise:** E/X/Joypad Right Action, Tap on right side of screen (Mouse/Touch controls)
+ - **Rotate Counterclockwise:** Q/Z/Joypad Bottom Action, Tap on left side of screen (Mouse/Touch controls)
  - **Hold:** Shift/Space/Joypad Right Shoulder/Number Keys
  - **Cycle Hold Slots:** Right Joystick Up/Down
  - **Restart:** Ctrl-R/Joypad Back
  - **Pause:** Enter/Escape/Joypad Start
 
-**(No mobile support yet. It is planned!)**
-
 ## Note about Trackers
 Dracomino does not support trackers. This game is designed to be played because you want to play it, not because a tool told you to. Trackers create the illusion of blocking a multiworld when the player is actually ahead. Do not complain about hypothetical logic issues based on a flawed conclusion by the use of unsupported tools.
 
 # Credits
- - **Dragon Wolf Leo** - Programming 
+ - **Dragon Wolf Leo** - Programming, Music
  - **VAdaPEGA** - Art, Sounds
 
 ## Libraries Used
