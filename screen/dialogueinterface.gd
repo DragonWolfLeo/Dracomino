@@ -285,9 +285,9 @@ static func sanitizeString(string:String) -> String: ## Escape brackets from thi
 	return newString
 
 static func itemNameTemplate(stateItem:DracominoHandler.StateItem) -> String: ## Format a string for an item
-	if stateItem and stateItem.data:
+	if stateItem:
 		return coloredBoldedSanitizedString(
-			stateItem.data.prettyName,
+			stateItem.getName(),
 			stateItem.getClassificationColor()
 		)
 	return "Something"

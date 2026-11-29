@@ -91,9 +91,11 @@ class StateItem:
 	var streak:Streak = null
 	var used:bool = false ## Set to true when used as an effect, to prevent using again
 	var usedTrapLink:bool = false ## Set to true to avoid sending to trap link again
-	var data:CONSTANTS.ItemData:
+	var data:CONSTANTS.ItemData: ## The item data of the item, if it belongs to you
 		get:
-			return CONSTANTS.ITEMS.get(id)
+			if receiver_id == SeedState.player_id:
+				return CONSTANTS.ITEMS.get(id)
+			return null
 
 	static var _itemCopies:Dictionary[int, int] = {} ## Item id to count; the number of copies of an AP item made
 	static var _itemCache:Dictionary[Vector2i, bool] = {} ## Cache for AP items, key is Vector2i(id, itemCopy)
@@ -115,6 +117,7 @@ class StateItem:
 			si.flags = netItem.flags
 			if Archipelago.conn:
 				si.locationName = Archipelago.conn.get_gamedata_for_player(netItem.src_player_id).get_loc_name(netItem.loc_id)
+				SeedState.cacheItem(si)
 			if loc_ctx:
 				loc_ctx.item = si
 		return si
@@ -130,6 +133,9 @@ class StateItem:
 	static func fromInternalName(internalName:StringName) -> StateItem:
 		var si := StateItem.fromId(CONSTANTS.ITEM_NAME_TO_ID.get(internalName, 0))
 		return si
+
+	func getName() -> StringName: ## Get this item from the local cache
+		return SeedState.getItemName(self)
 
 	func itemize(copyNum:int = -1) -> StateItem: ## Make this an AP item; If it already itemized, this returns null
 		if copyNum < 0:
@@ -236,6 +242,7 @@ class SeedState:
 	static var player_id:int
 	static var playerNames:Dictionary[int, StringName]
 	static var gameNames:Dictionary[int, StringName]
+	static var gameItemNames:Dictionary[StringName, Dictionary]
 	static var slotData:Dictionary
 	static var isAP:bool ## Is this an Archipelago game?
 
@@ -249,6 +256,10 @@ class SeedState:
 				playerNames[player.slot] = player.get_name()
 				gameNames[player.slot] = conn.get_game_for_player(player.slot)
 			isAP = true
+			# Learn all relevant item names now that we're connected
+			for loc_ctx:LocationContext in LocationContext.cache.values():
+				if loc_ctx.item:
+					cacheItem(loc_ctx.item)
 
 	static func makeStandalone() -> void: ## Set this as not an Archipelago game
 		isAP = false
@@ -259,6 +270,7 @@ class SeedState:
 			player_id = player_id,
 			playerNames = playerNames.duplicate(),
 			gameNames = gameNames.duplicate(),
+			gameItemNames = gameItemNames.duplicate(),
 			isAP = int(isAP),
 		}
 
@@ -272,12 +284,21 @@ class SeedState:
 			player_id = int(seedData.get("player_id", 0))
 			playerNames.clear()
 			gameNames.clear()
+			gameItemNames.clear()
 			if seedData.get("playerNames") is Dictionary:
 				for k:Variant in seedData["playerNames"].keys():
 					playerNames[int(k)] = str(seedData["playerNames"][k])
 			if seedData.get("gameNames") is Dictionary:
 				for k:Variant in seedData["gameNames"].keys():
 					gameNames[int(k)] = str(seedData["gameNames"][k])
+			if seedData.get("gameItemNames") is Dictionary:
+				for k:Variant in seedData["gameItemNames"].keys():
+					var itemNames:Dictionary = {}
+					var itemNamesData:Variant = seedData["gameItemNames"][k]
+					gameItemNames[str(k)] = itemNames
+					if itemNamesData is Dictionary:
+						for id:Variant in itemNamesData.keys():
+							itemNames[int(id)] = str(itemNamesData[id])
 			isAP = bool(seedData.get("isAP", 0))
 
 	static func getPlayerName(slotNum:int) -> StringName:
@@ -285,6 +306,35 @@ class SeedState:
 
 	static func getGameName(slotNum:int) -> StringName:
 		return gameNames.get(slotNum, "Game")
+
+	static func cacheItem(stateItem:StateItem) -> void: ## Register an item's name to the local cache
+		var game:StringName = getGameName(stateItem.receiver_id)
+		if game == &"Dracomino":
+			return
+		if not gameItemNames.has(game):
+			gameItemNames[game] = {}
+		if Archipelago.conn:
+			gameItemNames[game][stateItem.id] = Archipelago.conn.get_gamedata_for_player(stateItem.receiver_id).get_item_name(stateItem.id)
+
+	static func getItemName(stateItem:StateItem) -> StringName: ## Get an item name from local cache, or get it from AP's cache while registering it
+		var game:StringName = getGameName(stateItem.receiver_id)
+		if game == &"Dracomino":
+			var data:CONSTANTS.ItemData = stateItem.data
+			if data:
+				return data.prettyName
+		if not gameItemNames.has(game):
+			gameItemNames[game] = {}
+		if gameItemNames[game].has(stateItem.id):
+			return gameItemNames[game][stateItem.id]
+		elif Archipelago.conn:
+			gameItemNames[game][stateItem.id] = Archipelago.conn.get_gamedata_for_player(stateItem.receiver_id).get_item_name(stateItem.id)
+			return gameItemNames[game][stateItem.id]
+		return "Item"
+
+	static func clearCache() -> void: ## Clear known player names, game names, and item names
+		playerNames.clear()
+		gameNames.clear()
+		gameItemNames.clear()
 
 
 class StateBoardObject: ## Context data for state of board objects
@@ -894,6 +944,7 @@ func newSeedReset():
 	obtainedItemCounts.clear()
 	StateItem.clearCache()
 	LocationContext.clearCache()
+	SeedState.clearCache()
 	if campaign is CampaignContext:
 		campaign.cleanUp()
 		campaign = null
@@ -958,8 +1009,8 @@ func loadFromSaveData(data:Dictionary) -> bool: ## Load saved state from json di
 		Archipelago.ap_disconnect()
 	if not Archipelago.conn or isNewSeed:
 		slotContextHash = slotContextHash_new
-		SeedState.loadFromSaveData(data)
 		newSeedReset()
+		SeedState.loadFromSaveData(data)
 	loadSlotData(SeedState.slotData)
 	if not seedIsValid:
 		displayCampaignError()
@@ -1208,7 +1259,7 @@ func triggerTrapLinkTrap(trapname:String, source:String = "") -> String: ## Trig
 func obtainServerItem(item:StateItem) -> void: ## Get an AP item, either directly from the server, or one that is scouted and given early/offline
 	if not seedIsValid or not item:
 		return
-	var itemName:String = str(item.data.prettyName) if item.data else "Item"
+	var itemName:String = item.getName()
 	var color:Color = item.getClassificationColor(false)
 	if item.receiver_id == SeedState.player_id:
 		# This is your item; Check that it's not a copy and then give it
