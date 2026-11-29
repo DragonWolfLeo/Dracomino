@@ -270,8 +270,8 @@ func versionIsOlderThan(numA:String, numB:String) -> bool: ## Compares version n
 	var arrA:Array = customSplit.call(numA)
 	var arrB:Array = customSplit.call(numB)
 	
-	var a:String = ""
-	var b:String = ""
+	var a:Variant = ""
+	var b:Variant = ""
 	while(a == b):
 		if a == null:
 			printerr("Error comparing version numbers ", numA," and ", numB)

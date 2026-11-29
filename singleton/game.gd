@@ -34,12 +34,10 @@ func changeMode(packedScene:PackedScene):
 		gameViewport.add_child(mode)
 
 func _ready():
-	gameViewport.size_changed.connect(_on_gameViewport_size_changed)
 	_setUpSingletonSignals.call_deferred()
 	loadMainScene.call_deferred()
 
-	if Config.isMobile and not Config.isEditor:
-		updateMobileMargin()
+	updateMobileMargin()
 
 	# Don't use subviewport on mobile web because it's bugged
 	if Config.isMobile and Config.isWeb:
@@ -53,13 +51,14 @@ func _process(_delta: float) -> void:
 			updateMobileMargin()
 
 func updateMobileMargin() -> void:
-	# Set margins to display safe area
-	var rect:Rect2i = DisplayServer.get_display_safe_area()
-	var screenSize:Vector2i = DisplayServer.window_get_size()
-	add_theme_constant_override("margin_top", rect.position.y)
-	add_theme_constant_override("margin_left", rect.position.x)
-	add_theme_constant_override("margin_right", screenSize.x - rect.end.x)
-	add_theme_constant_override("margin_bottom", screenSize.y - rect.end.y)
+	if Config.isMobile and not Config.isEditor:
+		# Set margins to display safe area
+		var rect:Rect2i = DisplayServer.get_display_safe_area()
+		var screenSize:Vector2i = DisplayServer.window_get_size()
+		add_theme_constant_override("margin_top", floori(rect.position.y / globalZoom))
+		add_theme_constant_override("margin_left", floori(rect.position.x / globalZoom))
+		add_theme_constant_override("margin_right", floori((screenSize.x - rect.end.x) / globalZoom))
+		add_theme_constant_override("margin_bottom", floori((screenSize.y - rect.end.y) / globalZoom))
 
 func _setUpSingletonSignals() -> void: # Set up signals to singleton objects
 	# Set up trap link signal
@@ -82,19 +81,25 @@ func _setUpSingletonSignals() -> void: # Set up signals to singleton objects
 		func(): Archipelago.AP_HIDE_NONLOCAL_ITEMSENDS = not Config.getSetting("showNonlocalItemSends", false)
 	)
 
-	# Update viewport when game scaling is disabled
-	SignalBus.getSignal("setting_changed", "auto_scaleUI").connect(_on_gameViewport_size_changed)
+	# Update window size
+	var window:Window = get_window()
+	SignalBus.getSignal("setting_changed", "auto_scaleUI").connect(_on_window_size_changed.bind(window))
+	window.size_changed.connect(_on_window_size_changed.bind(window))
+	_on_window_size_changed(window)
 
-func _on_gameViewport_size_changed() -> void:
+func _on_window_size_changed(window:Window) -> void:
 	if Config.getSetting("auto_scaleUI", true):
-		# Zoom in viewport based on screen size
-		var targetXScale:int = floori(gameViewport.size.x/NATIVE_VIEWPORT_SIZE.x)
-		var targetYScale:int = ceili(gameViewport.size.y/NATIVE_VIEWPORT_SIZE.y)
-		globalZoom = max(1, min(targetXScale, targetYScale))
-		gameViewport.size_2d_override = gameViewport.size / globalZoom
+		if Config.isMobile and Config.isWeb:
+			globalZoom = 2
+		else:
+			# Zoom in viewport based on screen size
+			var targetXScale:int = floori(window.size.x/NATIVE_VIEWPORT_SIZE.x)
+			var targetYScale:int = ceili(window.size.y/NATIVE_VIEWPORT_SIZE.y)
+			globalZoom = max(1, min(targetXScale, targetYScale))
 	else:
 		globalZoom = 1
-		gameViewport.size_2d_override = gameViewport.size
+	window.content_scale_factor = globalZoom
+	updateMobileMargin.call_deferred()
 
 func loadMainScene():
 	get_tree().change_scene_to_file("res://singleton/main.tscn") # Overwrite the previous version's scene

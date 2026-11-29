@@ -54,7 +54,7 @@ render_target_update_mode = 4
 script = ExtResource("4_d6dmn")
 
 [node name="Autosaver" type="Timer" parent="Main/SubViewport/DracominoHandler"]
-process_mode = 3
+process_mode = 1
 wait_time = 120.0
 autostart = true
 
