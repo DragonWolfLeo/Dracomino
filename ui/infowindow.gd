@@ -1,10 +1,12 @@
 extends Window
 
 @export var autoFocusTarget:Control
+@export var closeOnLoseFocus:bool = true
 
 func _ready() -> void:
 	close_requested.connect(queue_free)
-	focus_exited.connect(queue_free)
+	if closeOnLoseFocus:
+		focus_exited.connect(queue_free)
 
 	if autoFocusTarget:
 		var focusTarget:Control = autoFocusTarget

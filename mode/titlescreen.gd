@@ -10,6 +10,7 @@ extends Control
 var CHANGELOG_WINDOW_SCENE:PackedScene = load("res://ui/changelog_window.tscn")
 var LICENSES_WINDOW_SCENE:PackedScene = load("res://ui/licenses_window.tscn")
 var UPDATE_NEWS_WINDOW_SCENE:PackedScene = load("res://ui/updatenews_window.tscn")
+var MOBILE_WEB_NOTICE_WINDOW_SCENE:PackedScene = load("res://ui/mobilewebnotice_window.tscn")
 static var AUTO_UPDATE_NEWS_POPUP_TIME:float = 1.5
 
 # === Virtuals ===
@@ -41,6 +42,10 @@ func _ready() -> void:
 
 	var tween:Tween = create_tween()
 	tween.tween_callback(checkIsNewVersion).set_delay(AUTO_UPDATE_NEWS_POPUP_TIME)
+
+	if Config.isWeb and Config.isMobile:
+		var tween2:Tween = create_tween()
+		tween2.tween_callback(makeWebNoticePopup).set_delay(AUTO_UPDATE_NEWS_POPUP_TIME)
 
 func _gui_input(event: InputEvent) -> void:
 	if (
@@ -75,6 +80,10 @@ func checkIsNewVersion() -> void:
 	if Config.isNewVersion:
 		_on_ButtonUpdateNews_pressed()
 		Config.isNewVersion = false
+
+func makeWebNoticePopup() -> void:
+	var _window:Window = MOBILE_WEB_NOTICE_WINDOW_SCENE.instantiate() as Window
+	_window.popup_exclusive_centered(self)
 	
 # === Events ===
 func _on_ButtonChangeLog_pressed() -> void:
