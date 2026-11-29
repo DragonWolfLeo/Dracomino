@@ -1,9 +1,9 @@
-Basic mobile support has been added! There's still some improvements that have to be done for UI, but the game is playable whereever you need to go. To play on your mobile device, load the usual web page, or if you have an Android device, you can alternatively download Dracomino.apk from the releases page.
+An Android build has been released! There's still some improvements that have to be done for UI, but the game is playable whereever you need to go. To play, download Dracomino.apk from the releases page. Sorry, if you have a non-Android device. This doesn't work well on many mobile web browsers, and you may encounter issues.
 
 Save files are also here! Playing multiple seeds at once? You can now make a save file for each seed you're playing. You can even play even play offline without losing your progress.
 
 Known issues:
- - Once you reconnect to a server to sync the progress you made offline, the server will send all your local items UNRANDOMIZED. I haven't come up with a solution to this yet. However, if you stick to your save file, this shouldn't have any affect since it'll prioritize the save data over the server's item order.
+ - Once you reconnect to a server to sync the progress you made offline, the server will send all your local items UNRANDOMIZED. I haven't come up with a solution to this yet. However, if you stick to your save file, this shouldn't have any effect since it'll prioritize the save data over the server's item order.
 
 What's next:
 Likely there will be a follow-up update to improve the mobile UI. Also, if you haven't heard yet, a story mode is in the works! Expect story mode to arrive early 2027.
