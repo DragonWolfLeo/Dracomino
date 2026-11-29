@@ -1,3 +1,6 @@
+# Dracomino specific ignores
+.dracomino/
+
 # Godot 4+ specific ignores
 .godot/
 
@@ -5,6 +8,9 @@
 .import/
 export.cfg
 export_presets.cfg
+
+# Android
+android/
 
 # Imported translations (automatically generated from CSV files)
 *.translation

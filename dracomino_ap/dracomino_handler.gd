@@ -37,6 +37,7 @@ var campaign:CampaignContext:
 var worldFlagHolder:FlagHolder ## Persisting flag holder controlled by dialogue; Saved
 var seedFlagHolder:FlagHolder ## Temporary flag holder that controls game state; Not saved
 var effectHandler:EffectHandler
+var autosaver:DracominoUtil.LazyCaller = DracominoUtil.LazyCaller.Make(self, saveToFile, 10)
 
 var color_random:RandomNumberGenerator = RandomNumberGenerator.new()
 var color_randomSaveState:int = color_random.state
@@ -90,9 +91,11 @@ class StateItem:
 	var streak:Streak = null
 	var used:bool = false ## Set to true when used as an effect, to prevent using again
 	var usedTrapLink:bool = false ## Set to true to avoid sending to trap link again
-	var data:CONSTANTS.ItemData:
+	var data:CONSTANTS.ItemData: ## The item data of the item, if it belongs to you
 		get:
-			return CONSTANTS.ITEMS.get(id)
+			if receiver_id == SeedState.player_id:
+				return CONSTANTS.ITEMS.get(id)
+			return null
 
 	static var _itemCopies:Dictionary[int, int] = {} ## Item id to count; the number of copies of an AP item made
 	static var _itemCache:Dictionary[Vector2i, bool] = {} ## Cache for AP items, key is Vector2i(id, itemCopy)
@@ -114,6 +117,7 @@ class StateItem:
 			si.flags = netItem.flags
 			if Archipelago.conn:
 				si.locationName = Archipelago.conn.get_gamedata_for_player(netItem.src_player_id).get_loc_name(netItem.loc_id)
+				SeedState.cacheItem(si)
 			if loc_ctx:
 				loc_ctx.item = si
 		return si
@@ -129,6 +133,9 @@ class StateItem:
 	static func fromInternalName(internalName:StringName) -> StateItem:
 		var si := StateItem.fromId(CONSTANTS.ITEM_NAME_TO_ID.get(internalName, 0))
 		return si
+
+	func getName() -> StringName: ## Get this item from the local cache
+		return SeedState.getItemName(self)
 
 	func itemize(copyNum:int = -1) -> StateItem: ## Make this an AP item; If it already itemized, this returns null
 		if copyNum < 0:
@@ -174,9 +181,11 @@ class StateItem:
 			receiver_id = receiver_id,
 			flags = flags,
 			itemCopy = int(itemCopy),
-			used = int(used),
-			usedTrapLink = int(usedTrapLink),
 		}
+		if used:
+			dict["used"] = int(used)
+		if usedTrapLink:
+			dict["usedTrapLink"] = int(usedTrapLink)
 		if not locationLocal:
 			dict["locationName"] = locationName
 		return dict
@@ -235,6 +244,7 @@ class SeedState:
 	static var player_id:int
 	static var playerNames:Dictionary[int, StringName]
 	static var gameNames:Dictionary[int, StringName]
+	static var gameItemNames:Dictionary[StringName, Dictionary]
 	static var slotData:Dictionary
 	static var isAP:bool ## Is this an Archipelago game?
 
@@ -248,6 +258,10 @@ class SeedState:
 				playerNames[player.slot] = player.get_name()
 				gameNames[player.slot] = conn.get_game_for_player(player.slot)
 			isAP = true
+			# Learn all relevant item names now that we're connected
+			for loc_ctx:LocationContext in LocationContext.cache.values():
+				if loc_ctx.item:
+					cacheItem(loc_ctx.item)
 
 	static func makeStandalone() -> void: ## Set this as not an Archipelago game
 		isAP = false
@@ -258,6 +272,7 @@ class SeedState:
 			player_id = player_id,
 			playerNames = playerNames.duplicate(),
 			gameNames = gameNames.duplicate(),
+			gameItemNames = gameItemNames.duplicate(),
 			isAP = int(isAP),
 		}
 
@@ -271,12 +286,21 @@ class SeedState:
 			player_id = int(seedData.get("player_id", 0))
 			playerNames.clear()
 			gameNames.clear()
+			gameItemNames.clear()
 			if seedData.get("playerNames") is Dictionary:
 				for k:Variant in seedData["playerNames"].keys():
 					playerNames[int(k)] = str(seedData["playerNames"][k])
 			if seedData.get("gameNames") is Dictionary:
 				for k:Variant in seedData["gameNames"].keys():
 					gameNames[int(k)] = str(seedData["gameNames"][k])
+			if seedData.get("gameItemNames") is Dictionary:
+				for k:Variant in seedData["gameItemNames"].keys():
+					var itemNames:Dictionary = {}
+					var itemNamesData:Variant = seedData["gameItemNames"][k]
+					gameItemNames[str(k)] = itemNames
+					if itemNamesData is Dictionary:
+						for id:Variant in itemNamesData.keys():
+							itemNames[int(id)] = str(itemNamesData[id])
 			isAP = bool(seedData.get("isAP", 0))
 
 	static func getPlayerName(slotNum:int) -> StringName:
@@ -284,6 +308,35 @@ class SeedState:
 
 	static func getGameName(slotNum:int) -> StringName:
 		return gameNames.get(slotNum, "Game")
+
+	static func cacheItem(stateItem:StateItem) -> void: ## Register an item's name to the local cache
+		var game:StringName = getGameName(stateItem.receiver_id)
+		if game == &"Dracomino":
+			return
+		if not gameItemNames.has(game):
+			gameItemNames[game] = {}
+		if Archipelago.conn:
+			gameItemNames[game][stateItem.id] = Archipelago.conn.get_gamedata_for_player(stateItem.receiver_id).get_item_name(stateItem.id)
+
+	static func getItemName(stateItem:StateItem) -> StringName: ## Get an item name from local cache, or get it from AP's cache while registering it
+		var game:StringName = getGameName(stateItem.receiver_id)
+		if game == &"Dracomino":
+			var data:CONSTANTS.ItemData = stateItem.data
+			if data:
+				return data.prettyName
+		if not gameItemNames.has(game):
+			gameItemNames[game] = {}
+		if gameItemNames[game].has(stateItem.id):
+			return gameItemNames[game][stateItem.id]
+		elif Archipelago.conn:
+			gameItemNames[game][stateItem.id] = Archipelago.conn.get_gamedata_for_player(stateItem.receiver_id).get_item_name(stateItem.id)
+			return gameItemNames[game][stateItem.id]
+		return "Item"
+
+	static func clearCache() -> void: ## Clear known player names, game names, and item names
+		playerNames.clear()
+		gameNames.clear()
+		gameItemNames.clear()
 
 
 class StateBoardObject: ## Context data for state of board objects
@@ -360,9 +413,9 @@ class LocationContext:
 		for loc_id:int in cache.keys():
 			if CONSTANTS.LOCATIONS.has(loc_id):
 				var loc_ctx:LocationContext = cache[loc_id]
-				data["locationInfo"][loc_id] = {
-					hinted = loc_ctx.hinted
-				}
+				data["locationInfo"][loc_id] = {}
+				if loc_ctx.hinted:
+					data["locationInfo"][loc_id]["hinted"] = int(loc_ctx.hinted)
 				if loc_ctx.item:
 					data["locationInfo"][loc_id]["item"] = loc_ctx.item.toLocationContextDictionary()
 
@@ -372,7 +425,7 @@ class LocationContext:
 		if locationInfo is Dictionary:
 			for loc_id:Variant in locationInfo.keys():
 				var loc_ctx:LocationContext = getOrCreateFromId(int(loc_id))
-				loc_ctx.hinted = bool(locationInfo[loc_id].get("hinted", false))
+				loc_ctx.hinted = bool(locationInfo[loc_id].get("hinted", 0))
 				if locationInfo[loc_id].get("item") is Dictionary:
 					loc_ctx.item = StateItem.fromLocationContextDictionary(locationInfo[loc_id]["item"], int(loc_id))
 
@@ -424,7 +477,9 @@ class CampaignContext:
 			checkpoint = value
 			checkpoint_changed.emit(value)
 	var chapterNames:Dictionary[StringName, StringName] = {} ## Lookup of chapter internal name to pretty name
+	var mainChapterId:StringName ## Only relevant to classic and story; Internal name of main chapter
 	var requirements:Array[StringName] = [] ## List of required features. These are in Config.FEATURES; Add requirements using addRequirements
+	var gameType:StringName
 	var errors:Array[Dictionary] ## A list of errors that gets filled on creation
 
 	static var CLASSIC_CAMPAIGN_LINES_PER_ACT:int = 20
@@ -434,15 +489,22 @@ class CampaignContext:
 		MISSING_ACT,
 		UNMET_REQUIREMENT,
 	}
+	const GAME_TYPE:Dictionary[StringName, StringName] = {
+		classic = "Classic",
+		story = "Story",
+	}
+
 	var _updateActs_deferred_called:bool = false
 
-	func _init() -> void:
+	func _init(_gameType:StringName = GAME_TYPE.classic) -> void:
 		SignalBus.getSignal("stateflag_changed", "total_aether_value").connect(updateActs_deferred)
 		SignalBus.getSignal("stateflag_changed", "rotate").connect(updateActs_deferred)
+		gameType = _gameType
 
 	## Generate a classic campaign
 	static func ClassicCampaign(lines:int, linesPerAct:int = CLASSIC_CAMPAIGN_LINES_PER_ACT) -> CampaignContext:
-		var c:CampaignContext = CampaignContext.new()
+		var c:CampaignContext = CampaignContext.new(GAME_TYPE.classic)
+		c.mainChapterId = "classic"
 
 		# Force minimum 1 line
 		lines = max(1, lines)
@@ -468,10 +530,12 @@ class CampaignContext:
 
 	## Generate a story campaign
 	static func StoryCampaign(actDataList:Array = []) -> CampaignContext:
-		var c:CampaignContext = CampaignContext.new()
+		var c:CampaignContext = CampaignContext.new(GAME_TYPE.story)
 		for actData:Variant in actDataList:
 			if actData is Dictionary:
 				var chapterId:StringName = actData.get("chapter", "") as StringName
+				if c.mainChapterId.is_empty():
+					c.mainChapterId = chapterId
 				var chapter:Story.Chapter = Story.CHAPTERS.get(chapterId)
 				var act:ActContext = ActContext.new(actData.get("lines", 20) as int, bool(actData.get("continuation", false)))
 				act.prettyName = actData.get("name", "Unknown Act")
@@ -647,6 +711,11 @@ class CampaignContext:
 				})
 			elif not Config.FEATURES.has(v):
 				requirements.append(v)
+
+	func addToSaveData(data:Dictionary) -> void: ## Save some campaign info to a dictionary
+		data["requirements"] = requirements.duplicate()
+		data["gameType"] = gameType
+		data["mainChapterId"] = mainChapterId
 	
 	# === Events ===
 	func _on_act_selectable_changed(isSelectable:bool, act:ActContext) -> void:
@@ -810,6 +879,7 @@ class EventTriggerContext:
 func _ready() -> void:
 	Archipelago.connected.connect(_on_connected)
 	Archipelago.remove_location.connect(_on_remove_location)
+	Game.game_data_loaded.connect(loadFromSaveData)
 
 	# Create flag holder
 	resetSeedFlagHolder()
@@ -821,19 +891,17 @@ func _ready() -> void:
 	# Add Dracomino specific commands
 	DracominoCommandManager.addCommand("GETITEM", giveItemCommand).bind(self).setArgHint("name")
 	DracominoCommandManager.addCommand("TRIGGEREFFECT", triggerEffectCommand, true).bind(self).setArgHint("name")
-	DracominoCommandManager.addCommand("SAVE", saveToFile, true).setArgHint("file_number(optional)")
-	DracominoCommandManager.addCommand("LOAD", loadFromFile, true).setArgHint("file_number(optional)")
+	DracominoCommandManager.addCommand("SAVE", saveToFile, true).bind(self).setArgHint("file_number(optional)")
+	DracominoCommandManager.addCommand("LOAD", loadFromFile, true).bind(self).setArgHint("file_number(optional)")
 
-	# Set up trap link signal
-	SignalBus.getSignal("stateflag_set", "trap_link").connect(Archipelago.set_traplink.bind(true))
-	SignalBus.getSignal("stateflag_cleared", "trap_link").connect(Archipelago.set_traplink.bind(false))
+	SignalBus.getSignal("saveGame").connect(saveToFile)
 
-	# Make the EnergyLink tag appear when energy link is enabled
-	SignalBus.getSignal("stateflag_set", "energy_link").connect(Archipelago.set_tag.bind("EnergyLink", true))
-	SignalBus.getSignal("stateflag_cleared", "energy_link").connect(Archipelago.set_tag.bind("EnergyLink", false))
-
-	SignalBus.getSignal("saveGame").connect(DracominoCommandManager.activateCommand.bind("SAVE"))
-	SignalBus.getSignal("loadGame").connect(DracominoCommandManager.activateCommand.bind("LOAD"))
+func _notification(what:int) -> void:
+	# Save when about to close or paused
+	match what:
+		NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED:
+			print("Saving the game before quitting/pausing")
+			saveToFile()
 
 #===== Functions =====
 func reset():
@@ -878,6 +946,7 @@ func newSeedReset():
 	obtainedItemCounts.clear()
 	StateItem.clearCache()
 	LocationContext.clearCache()
+	SeedState.clearCache()
 	if campaign is CampaignContext:
 		campaign.cleanUp()
 		campaign = null
@@ -893,40 +962,28 @@ func newSeedReset():
 	rotate_random.seed = slotContextHash+1
 	rotate_randomSaveState = rotate_random.state
 
-func saveToFile(fileNum) -> void:
+func saveToFile(fileNum = Game.targetSaveFileNum) -> void:
 	fileNum = int(fileNum)
+	Game.targetSaveFileNum = fileNum
 	if not seedIsValid:
-		notification_signal.emit("Cannot save invalid game.", CONSTANTS.COLOR.ERROR)
+		_displayErrorMessage("Cannot save invalid game.")
 		return
-	if fileNum < 0:
-		notification_signal.emit("Cannot save - Number must be non-negative.", CONSTANTS.COLOR.ERROR)
-		return
-	var path:String = "user://dracomino_saves/%s.save"%fileNum
-	var err:Error = UserData.saveDataToFile(addToSaveData(), path)
-	if err: notification_signal.emit("Error saving (Error %s)"%err, CONSTANTS.COLOR.ERROR)
-	Archipelago.save_manager.write_save(fileNum)
+	UserData.saveDracominoDataToFile(addToSaveData(), fileNum, _displayErrorMessage)
 
-func loadFromFile(fileNum) -> void:
+func loadFromFile(fileNum = Game.targetSaveFileNum) -> void:
 	fileNum = int(fileNum)
-	if fileNum < 0: return
-	var path:String = "user://dracomino_saves/%s.save"%fileNum
-	if UserData.doesSaveFileExist(path):
-		var data:Dictionary = UserData.loadDataFromFile(path)
-		if data.get("error"):
-			notification_signal.emit("Cannot load - Error loading file (Error %s)."%data.get("error"), CONSTANTS.COLOR.ERROR)
-			return
-		var success:bool = loadFromSaveData(data)
-		if not success:
-			notification_signal.emit("Cannot load - Error loading data.", CONSTANTS.COLOR.ERROR)
-			return
-		if data.get("isAP", false):
-			if not Archipelago.conn:
-				Archipelago.save_manager.read_save(fileNum)
-			else:
-				Archipelago.save_manager.open_save_ind = fileNum
-		Archipelago.aplock = null
-	else:
-		notification_signal.emit("Cannot load - File %s does not exist."%fileNum, CONSTANTS.COLOR.ERROR)
+	Game.targetSaveFileNum = fileNum
+	var data:Dictionary = UserData.loadDracominoDataFromFile(fileNum, _displayErrorMessage)
+	if data.get("error"):
+		return
+	var success:bool = loadFromSaveData(data)
+	if not success:
+		_displayErrorMessage("Cannot load - Error loading data.")
+		return
+
+func autosave() -> void:
+	if Config.getSetting("autosave"):
+		autosaver.lazyCall.call_deferred()
 
 func addToSaveData(data:Dictionary = {}) -> Dictionary: ## Record state to dictionary to save to json file
 	SeedState.addToSaveData(data)
@@ -939,6 +996,8 @@ func addToSaveData(data:Dictionary = {}) -> Dictionary: ## Record state to dicti
 	data["missingLocations"] = DracominoUtil.setToArray(missingLocations)
 	data["checkedLocations"] = DracominoUtil.setToArray(checkedLocations)
 	data["stateFlags"] = worldFlagHolder.stateFlags.duplicate()
+	if campaign:
+		campaign.addToSaveData(data)
 	return data
 
 func loadFromSaveData(data:Dictionary) -> bool: ## Load saved state from json dictionary; Returns true on success
@@ -952,8 +1011,8 @@ func loadFromSaveData(data:Dictionary) -> bool: ## Load saved state from json di
 		Archipelago.ap_disconnect()
 	if not Archipelago.conn or isNewSeed:
 		slotContextHash = slotContextHash_new
-		SeedState.loadFromSaveData(data)
 		newSeedReset()
+		SeedState.loadFromSaveData(data)
 	loadSlotData(SeedState.slotData)
 	if not seedIsValid:
 		displayCampaignError()
@@ -987,6 +1046,8 @@ func loadFromSaveData(data:Dictionary) -> bool: ## Load saved state from json di
 	upgradeFeatures(SeedState.slotData.get("generator_version", "0.0.0"))
 	_on_newSeed_refresh_items()
 	started.emit()
+	if (not Archipelago.conn or isForceDisconnecting) and SeedState.isAP:
+		notification_signal.emit("Game restored. Connect to Archipelago to sync your progress.", CONSTANTS.COLOR.SPECIAL)
 	return true
 
 func resetSeedFlagHolder():
@@ -1200,7 +1261,7 @@ func triggerTrapLinkTrap(trapname:String, source:String = "") -> String: ## Trig
 func obtainServerItem(item:StateItem) -> void: ## Get an AP item, either directly from the server, or one that is scouted and given early/offline
 	if not seedIsValid or not item:
 		return
-	var itemName:String = str(item.data.prettyName) if item.data else "Item"
+	var itemName:String = item.getName()
 	var color:Color = item.getClassificationColor(false)
 	if item.receiver_id == SeedState.player_id:
 		# This is your item; Check that it's not a copy and then give it
@@ -1221,6 +1282,9 @@ func obtainServerItem(item:StateItem) -> void: ## Get an AP item, either directl
 					.format({source=item.senderName, itemName=itemName}), color, false
 				)
 		giveItem(item)
+		
+		# Autosave
+		autosave()
 	else:
 		# This is another player's item. Announce that you got it!
 		notification_signal.emit("You found {receiver}'s {itemName}!".format({itemName=itemName, receiver=item.receiverName}), color, false)
@@ -1373,7 +1437,12 @@ func loadSlotData(slotData:Dictionary) -> void: ## Load variables from slot data
 		_connectSignalsToCampaign()
 
 		if chapterNames is Dictionary:
-			campaign.chapterNames.merge(chapterNames)
+			for k:Variant in chapterNames.keys():
+				var chapter:Story.Chapter = Story.CHAPTERS.get(k)
+				if chapter is Story.Chapter:
+					campaign.chapterNames[str(k)] = chapter.prettyName
+				else:
+					campaign.chapterNames[str(k)] = str(chapterNames[k])
 
 		if requirements is Array:
 			campaign.addRequirements(requirements)
@@ -1556,6 +1625,9 @@ func _connectSignalsToCampaign() -> void:
 		lineMappings_updated.connect(campaign._on_DracominoHandler_lineMappings_updated)
 		gotLines_updated.connect(campaign._on_DracominoHandler_gotLines_updated)
 
+func _displayErrorMessage(message:String) -> void:
+	notification_signal.emit(message, CONSTANTS.COLOR.ERROR)
+
 #===== Events =====
 func _on_connected(conn:ConnectionInfo, json:Dictionary):
 	isJustConnected = true
@@ -1692,6 +1764,8 @@ func _on_remove_location(loc_id:int):
 			boardObjects.erase(id_to_boardObject[loc_id].index)
 			boardObjects_updated.emit(boardObjects)
 			addLocationToCoinCurrency(loc_id)
+		# Autosave
+		autosave()
 
 func _on_Board_pieces_requested(callback:Callable, num:int) -> void:
 	for i:int in range(num):
@@ -1744,6 +1818,9 @@ func _on_Board_lines_cleared(lines:Array) -> void:
 	
 	giveMana(lines.size() * Board.BOUNDS.size.x * CONSTANTS.MANA_PER_BLOCK)
 
+	# Autosave
+	autosave()
+
 func _on_Board_item_pickedup(state:StateBoardObject) -> void:
 	if state and state.isLocation:
 		print("Picked up ", CONSTANTS.LOCATIONS[state.loc_id].prettyName)
@@ -1752,6 +1829,8 @@ func _on_Board_item_pickedup(state:StateBoardObject) -> void:
 	if campaign:
 		campaign.triggerObjectCollected(state)
 	giveMana(CONSTANTS.MANA_PER_COIN)
+	# Autosave
+	autosave()
 
 func _on_Board_lines_cleared_updated(num:int) -> void:
 	if not seedIsValid:
@@ -1763,6 +1842,8 @@ func _on_Board_lines_cleared_updated(num:int) -> void:
 		sendVictory()
 	# Send mana/energy
 	sendEnergy()
+	# Autosave
+	autosave()
 
 func _on_Board_deathlink_earned(deathContext:DracominoUtil.DeathContext) -> void:
 	if Archipelago.conn:
@@ -1815,3 +1896,6 @@ func _on_Board_deathlink_earned(deathContext:DracominoUtil.DeathContext) -> void
 
 func _on_location_scouted(item:NetworkItem) -> void:
 	LocationContext.getOrCreateFromNetItem(item)
+
+func _on_Autosaver_timeout() -> void:
+	autosave()

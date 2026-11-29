@@ -1,10 +1,22 @@
-extends Node
+extends MarginContainer
 
 var mode:Node
 var ui:Node
 var isLoaded:bool = false # TODO: Move this to mode
 
+var targetSaveFileNum:int = 0
+var targetSaveSlotName:String = "File 0"
+var globalZoom:int = 1
+
+@onready var gameViewport:SubViewport = %GameViewport
+@onready var subviewportContainer:SubViewportContainer = $SubViewportContainer
+
+var NATIVE_VIEWPORT_SIZE:Vector2i = Vector2i(540, 540)
+
+var _virtualKeyboardHeight:int = 0
+
 signal game_loaded()
+signal game_data_loaded(data:Dictionary)
 
 func changeMode(packedScene:PackedScene):
 	if packedScene == null:
@@ -15,10 +27,74 @@ func changeMode(packedScene:PackedScene):
 		mode = null
 		isLoaded = false
 	mode = packedScene.instantiate()
-	add_child(mode)
+	# Don't use subviewport on mobile web because it's bugged
+	if Config.isMobile and Config.isWeb:
+		add_child(mode)
+	else:
+		gameViewport.add_child(mode)
 
 func _ready():
+	gameViewport.size_changed.connect(_on_gameViewport_size_changed)
+	_setUpSingletonSignals.call_deferred()
 	loadMainScene.call_deferred()
+
+	if Config.isMobile and not Config.isEditor:
+		updateMobileMargin()
+
+	# Don't use subviewport on mobile web because it's bugged
+	if Config.isMobile and Config.isWeb:
+		subviewportContainer.hide()
+
+func _process(_delta: float) -> void:
+	if Config.isMobile and not Config.isEditor:
+		var current:int = DisplayServer.virtual_keyboard_get_height()
+		if _virtualKeyboardHeight != current:
+			_virtualKeyboardHeight = current
+			updateMobileMargin()
+
+func updateMobileMargin() -> void:
+	# Set margins to display safe area
+	var rect:Rect2i = DisplayServer.get_display_safe_area()
+	var screenSize:Vector2i = DisplayServer.window_get_size()
+	add_theme_constant_override("margin_top", rect.position.y)
+	add_theme_constant_override("margin_left", rect.position.x)
+	add_theme_constant_override("margin_right", screenSize.x - rect.end.x)
+	add_theme_constant_override("margin_bottom", screenSize.y - rect.end.y)
+
+func _setUpSingletonSignals() -> void: # Set up signals to singleton objects
+	# Set up trap link signal
+	SignalBus.getSignal("stateflag_set", "trap_link").connect(Archipelago.set_traplink.bind(true))
+	SignalBus.getSignal("stateflag_cleared", "trap_link").connect(Archipelago.set_traplink.bind(false))
+
+	# Make the EnergyLink tag appear when energy link is enabled
+	SignalBus.getSignal("stateflag_set", "energy_link").connect(Archipelago.set_tag.bind("EnergyLink", true))
+	SignalBus.getSignal("stateflag_cleared", "energy_link").connect(Archipelago.set_tag.bind("EnergyLink", false))
+
+	# Debug touch flag
+	SignalBus.getSignal("stateflag_set", "emulate_touch").connect(Input.set.bind("emulate_touch_from_mouse", true))
+	SignalBus.getSignal("stateflag_cleared", "emulate_touch").connect(Input.set.bind("emulate_touch_from_mouse", false))
+
+	# Updating dialogue lowers trap duration
+	DialogueManager.dialogue_updated.connect(SignalBus.getSignal("effect_duration_down").emit.unbind(2))
+
+	# Sync nonlocal item send setting with GodotAP
+	SignalBus.getSignal("setting_changed", "showNonlocalItemSends").connect(
+		func(): Archipelago.AP_HIDE_NONLOCAL_ITEMSENDS = not Config.getSetting("showNonlocalItemSends", false)
+	)
+
+	# Update viewport when game scaling is disabled
+	SignalBus.getSignal("setting_changed", "auto_scaleUI").connect(_on_gameViewport_size_changed)
+
+func _on_gameViewport_size_changed() -> void:
+	if Config.getSetting("auto_scaleUI", true):
+		# Zoom in viewport based on screen size
+		var targetXScale:int = floori(gameViewport.size.x/NATIVE_VIEWPORT_SIZE.x)
+		var targetYScale:int = ceili(gameViewport.size.y/NATIVE_VIEWPORT_SIZE.y)
+		globalZoom = max(1, min(targetXScale, targetYScale))
+		gameViewport.size_2d_override = gameViewport.size / globalZoom
+	else:
+		globalZoom = 1
+		gameViewport.size_2d_override = gameViewport.size
 
 func loadMainScene():
 	get_tree().change_scene_to_file("res://singleton/main.tscn") # Overwrite the previous version's scene
@@ -40,12 +116,10 @@ func loadGameData(data:Dictionary):
 		printerr("Error loading file")
 		return
 
-	# Fix save data from old versions
-	UserData.upgradeDataToCurrentVersion(data)
-	reset()
+	newGame()
 	isLoaded = true
 	game_loaded.emit()
-	
+	game_data_loaded.emit(data)
 	
 func newGame():
 	var packedScene = load("res://mode/gamesplit.tscn")
@@ -59,6 +133,7 @@ func waitIfNotLoaded() -> void:
 	if !isLoaded:
 		await game_loaded
 
-func loadTitle():
+func loadTitle() -> void: ## Return to title screen # TODO: This doesn't work correctly!
+	Archipelago.force_disconnect()
 	var packedScene = load("res://mode/titlescreen.tscn")
 	changeMode(packedScene)

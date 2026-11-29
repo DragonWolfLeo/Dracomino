@@ -14,6 +14,7 @@ var EFFECT_IMPATIENCE_NUM_PIECES_TO_SPAWN:int = 2
 var EFFECT_WEB_NUM_TO_SPAWN:int = 3
 var EFFECT_WEB_BOUNDS := BOUNDS.grow_individual(0, -8, 0, -1)
 var DELAYED_EFFECT_CONTEXT_DURATION:float = 1.3
+var TOUCH_DRAG_HARD_DROP_SPEED:float = 3000 # Pixels per second you must drag to hard drop
 
 static var ACTIVE_TILE_ATLAS_ROW:int = 0
 static var SET_TILE_ATLAS_ROW:int = 1
@@ -68,6 +69,7 @@ var linesCleared:int = 0:
 		linesCleared_updated.emit(linesCleared)
 var flagHolder:FlagHolder
 var effectHandler:EffectHandler
+var touchState:DracominoUtil.TouchState = DracominoUtil.TouchState.new()
 var upsidedownRows:bool = false
 
 var _lastHeldPieceContext:DracominoHandler.PieceContext ## For deathlink message context; TODO: Obsolete
@@ -448,6 +450,7 @@ func _ready():
 	## Reset when changing irregular board and webs
 	SignalBus.getSignal("stateflag_changed", "irregular_board").connect(resetGame)
 	SignalBus.getSignal("stateflag_changed", "replace_coins_with_web").connect(resetGame)
+	# Generate line offsets
 	_generateLineOffsets()
 	for i:int in range(BOUNDS.end.y):
 		# Make line numbers labels
@@ -500,6 +503,7 @@ func getCameraFocus() -> Piece:
 	return null
 
 func chooseNewFocusPiece(requestIfNone:bool = false) -> void:
+	touchState.reset()
 	var focusPiece:Piece = null
 	for piece in activePieces:
 		if not piece.moveLock and not piece.placed and not focusPiece:
@@ -1271,6 +1275,17 @@ func mapToTileSpaceCoordinates(mapCoordinates:Vector2i) -> Vector2i:
 func _input(event: InputEvent) -> void:
 	if event.is_action_type():
 		inputTimer.reset()
+	
+	# Reset pressed state without handling event
+	if event is InputEventMouseButton:
+		inputTimer.reset()
+		if not event.pressed and touchState.isPressed() and event.button_index == MOUSE_BUTTON_LEFT:
+			touchState.release_mouse()
+			if Config.getSetting("mouseControls", false):
+				var focusPiece:Piece = getFocusPiece()
+				if focusPiece:
+					if touchState.getDragVelocity().y > TOUCH_DRAG_HARD_DROP_SPEED / max(0.1, Config.getSetting("hardDropDragSensitivity", 1.0)):
+						_on_hardDrop_input(focusPiece)
 
 func _unhandled_input(event: InputEvent) -> void:
 	var focusPiece:Piece = getFocusPiece()
@@ -1305,28 +1320,40 @@ func _unhandled_input(event: InputEvent) -> void:
 					holdSlotCycleTimer.timeout.connect(_on_holdSlotCycleTimer_timeout.bind(fn))
 			get_viewport().set_input_as_handled()
 			return
+	# Mouse press
+	if event is InputEventMouseButton:
+		if event.pressed and Config.getSetting("mouseControls", false):
+			match event.button_index:
+				MOUSE_BUTTON_LEFT:
+					touchState.press_mouse()
+		return
+	elif event is InputEventMouseMotion:
+		touchState.accumulateDrag(event.screen_relative)
 
 	if focusPiece == null: return
-	
 	# Stuff that requires an active piece
 	if event.is_action_pressed("hardDrop") and Input.is_action_just_pressed("hardDrop"): # Double check to ignore events from slight axis movement
-		if focusPiece.momentumPhysics:
-			focusPiece.gravityDrop()
-		else:
-			if FlagManager.isFlagSet("hard_drop"):
-				focusPiece.hardDrop()
-			elif (
-				ALLOW_GRAVITY_DROP
-				and FlagManager.isFlagSet("gravity")
-				and activePieces.size() < MAX_PIECES
-				# Only gravity drop if it's not your last piece
-				and (countNonlockedPieces() > 1 or (previewStorage and previewStorage.getNumStored()))
-			):
-				focusPiece.gravityDrop()
+		_on_hardDrop_input(focusPiece)
 	else:
 		return
 	
 	get_viewport().set_input_as_handled()
+
+func _on_hardDrop_input(focusPiece:Piece) -> bool: ## Return true when input should be handled
+	if focusPiece.momentumPhysics:
+		focusPiece.gravityDrop()
+	else:
+		if FlagManager.isFlagSet("hard_drop"):
+			focusPiece.hardDrop()
+		elif (
+			ALLOW_GRAVITY_DROP
+			and FlagManager.isFlagSet("gravity")
+			and activePieces.size() < MAX_PIECES
+			# Only gravity drop if it's not your last piece
+			and (countNonlockedPieces() > 1 or (previewStorage and previewStorage.getNumStored()))
+		):
+			focusPiece.gravityDrop()
+	return true
 
 func _on_holdSlotCycleTimer_timeout(callback:Callable):
 	callback.call()
@@ -1569,3 +1596,9 @@ func _on_boardeffect_queued():
 
 func _on_versusMode_setting_changed():
 	if effectHandler: effectHandler.allowTriggeringEffects = not FlagManager.isFlagSet("versus_mode")
+
+func _on_drag_action_activated(action:StringName, isEcho:bool = false):
+	var focusPiece:Piece = getFocusPiece()
+	if focusPiece == null: return
+	match action:
+		"hardDrop": _on_hardDrop_input(focusPiece)

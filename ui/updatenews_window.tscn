@@ -1,0 +1,108 @@
+[gd_scene load_steps=11 format=3 uid="uid://bcmh7k8f3osnm"]
+
+[ext_resource type="Script" uid="uid://wkvxyyjs0jjo" path="res://ui/infowindow.gd" id="1_mkgql"]
+[ext_resource type="Script" uid="uid://e51np8537wja" path="res://ui/controllable_scrollcontainer.gd" id="2_8vr6w"]
+[ext_resource type="Script" uid="uid://d08h8hf8dnrec" path="res://ui/textresourcelabel.gd" id="2_70u2p"]
+[ext_resource type="Texture2D" uid="uid://b26bvcya18n5j" path="res://assets/art/updatenotes/updatenotes_image.png" id="2_qvssm"]
+[ext_resource type="Script" uid="uid://bnajk12b55sws" path="res://addons/plain_text_resource/plain_text_resource.gd" id="3_4seir"]
+[ext_resource type="FontFile" uid="uid://dsmco8aopu3b6" path="res://resource/font/ChakraPetch-Bold.ttf" id="3_ij2h3"]
+[ext_resource type="Resource" uid="uid://bprqktjtgq01r" path="res://ui/updatenotes/updatenotes.txt" id="5_8vr6w"]
+[ext_resource type="Resource" uid="uid://ci5k6i0opo54a" path="res://ui/updatenotes/updatenotes_title.txt" id="5_p1ybq"]
+
+[sub_resource type="Gradient" id="Gradient_8vr6w"]
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_p1ybq"]
+gradient = SubResource("Gradient_8vr6w")
+fill_from = Vector2(1, 1)
+
+[node name="UpdateNewsWindow" type="Window"]
+process_mode = 3
+auto_translate_mode = 1
+title = "What's new?"
+position = Vector2i(0, 36)
+size = Vector2i(600, 400)
+transient = true
+exclusive = true
+script = ExtResource("1_mkgql")
+
+[node name="PanelContainer" type="PanelContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="PanelContainer"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="ControllableScrollContainer" type="ScrollContainer" parent="PanelContainer/MarginContainer"]
+process_mode = 3
+layout_mode = 2
+horizontal_scroll_mode = 0
+script = ExtResource("2_8vr6w")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer/MarginContainer/ControllableScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+alignment = 1
+
+[node name="TextResouceLabel2" type="RichTextLabel" parent="PanelContainer/MarginContainer/ControllableScrollContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_fonts/normal_font = ExtResource("3_ij2h3")
+theme_override_font_sizes/normal_font_size = 30
+text = "Will automatically display text resources: [Title]"
+fit_content = true
+scroll_active = false
+autowrap_mode = 2
+horizontal_alignment = 1
+script = ExtResource("2_70u2p")
+textResources = Dictionary[String, ExtResource("3_4seir")]({
+"Title": ExtResource("5_p1ybq")
+})
+showTitles = false
+scrollable = false
+
+[node name="TextureRect" type="TextureRect" parent="PanelContainer/MarginContainer/ControllableScrollContainer/VBoxContainer"]
+texture_filter = 3
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("2_qvssm")
+stretch_mode = 3
+
+[node name="MarginContainer" type="MarginContainer" parent="PanelContainer/MarginContainer/ControllableScrollContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="TextureRect2" type="TextureRect" parent="PanelContainer/MarginContainer/ControllableScrollContainer/VBoxContainer/MarginContainer"]
+visible = false
+layout_mode = 2
+texture = SubResource("GradientTexture2D_p1ybq")
+
+[node name="AspectRatioContainer" type="AspectRatioContainer" parent="PanelContainer/MarginContainer/ControllableScrollContainer/VBoxContainer/MarginContainer"]
+layout_mode = 2
+stretch_mode = 0
+
+[node name="TextResouceLabel" type="RichTextLabel" parent="PanelContainer/MarginContainer/ControllableScrollContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+text = "Will automatically display text resources: [Update Notes]"
+fit_content = true
+scroll_active = false
+autowrap_mode = 2
+script = ExtResource("2_70u2p")
+textResources = Dictionary[String, ExtResource("3_4seir")]({
+"Update Notes": ExtResource("5_8vr6w")
+})
+showTitles = false
+scrollable = false
