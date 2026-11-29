@@ -32,7 +32,7 @@ coins are revealed.
   - Choose how you'll play Dracomino
     - [Windows, Linux, and Android Builds](https://github.com/DragonWolfLeo/Dracomino/releases/latest)
     - [Web Version](https://dragonwolfleo.github.io/Dracomino/) May not work in all browsers. If it fails to load, try another browser.
-      - Playing on mobile web may have issues (mostly the ability to type). The Android app may not have this issue, however.
+      - Playing on a mobile web device is not supported, and may have issues. The Android app should work fine, though.
     - From source. You can run the project in [Godot 4.4.x](https://godotengine.org/download/archive/4.4.1-stable/)
 
 ## In Beta
