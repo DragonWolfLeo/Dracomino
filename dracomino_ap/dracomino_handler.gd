@@ -181,9 +181,11 @@ class StateItem:
 			receiver_id = receiver_id,
 			flags = flags,
 			itemCopy = int(itemCopy),
-			used = int(used),
-			usedTrapLink = int(usedTrapLink),
 		}
+		if used:
+			dict["used"] = int(used)
+		if usedTrapLink:
+			dict["usedTrapLink"] = int(usedTrapLink)
 		if not locationLocal:
 			dict["locationName"] = locationName
 		return dict
@@ -411,9 +413,9 @@ class LocationContext:
 		for loc_id:int in cache.keys():
 			if CONSTANTS.LOCATIONS.has(loc_id):
 				var loc_ctx:LocationContext = cache[loc_id]
-				data["locationInfo"][loc_id] = {
-					hinted = loc_ctx.hinted
-				}
+				data["locationInfo"][loc_id] = {}
+				if loc_ctx.hinted:
+					data["locationInfo"][loc_id]["hinted"] = int(loc_ctx.hinted)
 				if loc_ctx.item:
 					data["locationInfo"][loc_id]["item"] = loc_ctx.item.toLocationContextDictionary()
 
@@ -423,7 +425,7 @@ class LocationContext:
 		if locationInfo is Dictionary:
 			for loc_id:Variant in locationInfo.keys():
 				var loc_ctx:LocationContext = getOrCreateFromId(int(loc_id))
-				loc_ctx.hinted = bool(locationInfo[loc_id].get("hinted", false))
+				loc_ctx.hinted = bool(locationInfo[loc_id].get("hinted", 0))
 				if locationInfo[loc_id].get("item") is Dictionary:
 					loc_ctx.item = StateItem.fromLocationContextDictionary(locationInfo[loc_id]["item"], int(loc_id))
 
