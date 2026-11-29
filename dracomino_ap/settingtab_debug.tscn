@@ -43,6 +43,13 @@ script = ExtResource("2_5smlf")
 flag = "overlay_ega"
 ignoreExternalSignals = true
 
+[node name="Btn_AutoPause" type="CheckButton" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+tooltip_text = "Automatically pause when focus is lost"
+text = "Auto Pause"
+script = ExtResource("1_2aojs")
+optionKey = "auto_pause"
+
 [node name="Btn_IrregularBoard" type="CheckButton" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 tooltip_text = "(RESTARTS GAME!)
