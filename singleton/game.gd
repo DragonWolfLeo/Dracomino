@@ -37,8 +37,7 @@ func _ready():
 	_setUpSingletonSignals.call_deferred()
 	loadMainScene.call_deferred()
 
-	if Config.isMobile and not Config.isEditor:
-		updateMobileMargin()
+	updateMobileMargin()
 
 	# Don't use subviewport on mobile web because it's bugged
 	if Config.isMobile and Config.isWeb:
@@ -52,13 +51,14 @@ func _process(_delta: float) -> void:
 			updateMobileMargin()
 
 func updateMobileMargin() -> void:
-	# Set margins to display safe area
-	var rect:Rect2i = DisplayServer.get_display_safe_area()
-	var screenSize:Vector2i = DisplayServer.window_get_size()
-	add_theme_constant_override("margin_top", rect.position.y)
-	add_theme_constant_override("margin_left", rect.position.x)
-	add_theme_constant_override("margin_right", screenSize.x - rect.end.x)
-	add_theme_constant_override("margin_bottom", screenSize.y - rect.end.y)
+	if Config.isMobile and not Config.isEditor:
+		# Set margins to display safe area
+		var rect:Rect2i = DisplayServer.get_display_safe_area()
+		var screenSize:Vector2i = DisplayServer.window_get_size()
+		add_theme_constant_override("margin_top", floori(rect.position.y / globalZoom))
+		add_theme_constant_override("margin_left", floori(rect.position.x / globalZoom))
+		add_theme_constant_override("margin_right", floori((screenSize.x - rect.end.x) / globalZoom))
+		add_theme_constant_override("margin_bottom", floori((screenSize.y - rect.end.y) / globalZoom))
 
 func _setUpSingletonSignals() -> void: # Set up signals to singleton objects
 	# Set up trap link signal
@@ -99,6 +99,7 @@ func _on_window_size_changed(window:Window) -> void:
 	else:
 		globalZoom = 1
 	window.content_scale_factor = globalZoom
+	updateMobileMargin.call_deferred()
 
 func loadMainScene():
 	get_tree().change_scene_to_file("res://singleton/main.tscn") # Overwrite the previous version's scene
