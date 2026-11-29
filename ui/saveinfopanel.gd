@@ -146,9 +146,7 @@ func _on_Button_Delete_pressed() -> void:
 	deleteConfirmationWindow.title = "Delete file confirmation"
 	deleteConfirmationWindow.dialog_text = "Are you sure you want to delete file \"%s\"?"%saveSlotName
 	deleteConfirmationWindow.ok_button_text = "Yes, delete it!"
-	
-	
-	# add_child(deleteConfirmationWindow)
+	deleteConfirmationWindow.max_size = Game.NATIVE_VIEWPORT_SIZE
 	deleteConfirmationWindow.popup_exclusive_centered(self)
 	deleteConfirmationWindow.get_cancel_button().grab_focus()
 	deleteConfirmationWindow.visibility_changed.connect(deleteConfirmationWindow.queue_free)

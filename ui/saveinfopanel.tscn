@@ -30,7 +30,7 @@ TooltipLabel/styles/normal = SubResource("StyleBoxEmpty_nyh55")
 TooltipPanel/styles/panel = SubResource("StyleBoxFlat_nyh55")
 
 [node name="SaveInfoPanel" type="PanelContainer"]
-custom_minimum_size = Vector2(300, 220)
+custom_minimum_size = Vector2(270, 220)
 offset_right = 26.0
 offset_bottom = 26.0
 focus_mode = 1
