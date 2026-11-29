@@ -34,7 +34,6 @@ func changeMode(packedScene:PackedScene):
 		gameViewport.add_child(mode)
 
 func _ready():
-	gameViewport.size_changed.connect(_on_gameViewport_size_changed)
 	_setUpSingletonSignals.call_deferred()
 	loadMainScene.call_deferred()
 
@@ -82,19 +81,24 @@ func _setUpSingletonSignals() -> void: # Set up signals to singleton objects
 		func(): Archipelago.AP_HIDE_NONLOCAL_ITEMSENDS = not Config.getSetting("showNonlocalItemSends", false)
 	)
 
-	# Update viewport when game scaling is disabled
-	SignalBus.getSignal("setting_changed", "auto_scaleUI").connect(_on_gameViewport_size_changed)
+	# Update window size
+	var window:Window = get_window()
+	SignalBus.getSignal("setting_changed", "auto_scaleUI").connect(_on_window_size_changed.bind(window))
+	window.size_changed.connect(_on_window_size_changed.bind(window))
+	_on_window_size_changed(window)
 
-func _on_gameViewport_size_changed() -> void:
+func _on_window_size_changed(window:Window) -> void:
 	if Config.getSetting("auto_scaleUI", true):
-		# Zoom in viewport based on screen size
-		var targetXScale:int = floori(gameViewport.size.x/NATIVE_VIEWPORT_SIZE.x)
-		var targetYScale:int = ceili(gameViewport.size.y/NATIVE_VIEWPORT_SIZE.y)
-		globalZoom = max(1, min(targetXScale, targetYScale))
-		gameViewport.size_2d_override = gameViewport.size / globalZoom
+		if Config.isMobile and Config.isWeb:
+			globalZoom = 2
+		else:
+			# Zoom in viewport based on screen size
+			var targetXScale:int = floori(window.size.x/NATIVE_VIEWPORT_SIZE.x)
+			var targetYScale:int = ceili(window.size.y/NATIVE_VIEWPORT_SIZE.y)
+			globalZoom = max(1, min(targetXScale, targetYScale))
 	else:
 		globalZoom = 1
-		gameViewport.size_2d_override = gameViewport.size
+	window.content_scale_factor = globalZoom
 
 func loadMainScene():
 	get_tree().change_scene_to_file("res://singleton/main.tscn") # Overwrite the previous version's scene
