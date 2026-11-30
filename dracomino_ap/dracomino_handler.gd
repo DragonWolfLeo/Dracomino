@@ -1633,15 +1633,6 @@ func _on_connected(conn:ConnectionInfo, json:Dictionary):
 	isJustConnected = true
 	get_tree().create_timer(2, true).timeout.connect(set.bind("isJustConnected", false))
 
-	# Sync player and game names with seed state
-	SeedState.syncWithAP(conn)
-	
-	# Connect signals
-	conn.deathlink.connect(_on_deathlink)
-	conn.traplink.connect(_on_traplink)
-	conn.obtained_item.connect(_on_obtained_item)
-	conn.set_hint_notify(_on_on_hint_update)
-
 	# Check min game version
 	var minGameVersion:String = conn.slot_data.get("min_game_version", "0.1.0")
 	var warningDialog:AcceptDialog
@@ -1676,6 +1667,15 @@ func _on_connected(conn:ConnectionInfo, json:Dictionary):
 		conn.force_scout_all()
 
 		loadSlotData(conn.slot_data)
+
+	# Sync player and game names with seed state
+	SeedState.syncWithAP(conn)
+	
+	# Connect signals
+	conn.deathlink.connect(_on_deathlink)
+	conn.traplink.connect(_on_traplink)
+	conn.obtained_item.connect(_on_obtained_item)
+	conn.set_hint_notify(_on_on_hint_update)
 		
 	# Check if there were errors before aborting this load
 	if not seedIsValid:
