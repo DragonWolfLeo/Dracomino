@@ -137,6 +137,14 @@ class StateItem:
 	func getName() -> StringName: ## Get this item from the local cache
 		return SeedState.getItemName(self)
 
+	func getInfoString() -> String: ## Make a string about this item and who it belongs to
+		if receiver_id == SeedState.player_id:
+			return getName()
+		return "{player}'s {item}".format({
+			player = SeedState.getPlayerName(receiver_id),
+			item = getName(),
+		})
+
 	func itemize(copyNum:int = -1) -> StateItem: ## Make this an AP item; If it already itemized, this returns null
 		if copyNum < 0:
 			copyNum = _itemCopies.get(id, 0)
