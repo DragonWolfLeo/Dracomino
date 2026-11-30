@@ -42,6 +42,7 @@ func _ready():
 	# Don't use subviewport on mobile web because it's bugged
 	if Config.isMobile and Config.isWeb:
 		subviewportContainer.hide()
+		get_viewport().gui_focus_changed.connect(_on_gui_focused_changed)
 
 func _process(_delta: float) -> void:
 	if Config.isMobile and not Config.isEditor:
@@ -142,3 +143,16 @@ func loadTitle() -> void: ## Return to title screen # TODO: This doesn't work co
 	Archipelago.force_disconnect()
 	var packedScene = load("res://mode/titlescreen.tscn")
 	changeMode(packedScene)
+
+# Workaround for line edits not being usable in mobile web
+var _lastFocused:Control
+func _on_gui_focused_changed(node:Control):
+	if Config.isMobile and Config.isWeb:
+		if _lastFocused == node:
+			return
+		if node is LineEdit:
+			var text:Variant = JavaScriptBridge.eval("prompt(\"Submit text\", \"%s\");"%node.text, true)
+			if text is String:
+				node.text = text
+			node.release_focus()
+		_lastFocused = node
