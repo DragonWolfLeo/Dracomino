@@ -5,6 +5,9 @@ extends Window
 
 func _ready() -> void:
 	max_size = DracominoUtil.getMaxSubwindowSize()
+	if not Config.windowScaling:
+		content_scale_factor = Game.globalZoom
+		size *= Game.globalZoom
 	close_requested.connect(queue_free)
 	if closeOnLoseFocus:
 		focus_exited.connect(queue_free)
