@@ -4,7 +4,7 @@ extends Window
 @export var closeOnLoseFocus:bool = true
 
 func _ready() -> void:
-	max_size = Game.NATIVE_VIEWPORT_SIZE
+	max_size = DracominoUtil.getMaxSubwindowSize()
 	close_requested.connect(queue_free)
 	if closeOnLoseFocus:
 		focus_exited.connect(queue_free)
