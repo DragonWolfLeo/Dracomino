@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1796034419|45006688';
+const CACHE_VERSION = '1796088324|41305178';
 /** @type {string} */
 const CACHE_PREFIX = 'Dracomino-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
