@@ -43,7 +43,7 @@ func _ready() -> void:
 	var tween:Tween = create_tween()
 	tween.tween_callback(checkIsNewVersion).set_delay(AUTO_UPDATE_NEWS_POPUP_TIME)
 
-	if Config.isWeb and Config.isMobile:
+	if Config.isWeb and Config.isMobile and UserData.saveIndex.is_empty():
 		var tween2:Tween = create_tween()
 		tween2.tween_callback(makeWebNoticePopup).set_delay(AUTO_UPDATE_NEWS_POPUP_TIME)
 

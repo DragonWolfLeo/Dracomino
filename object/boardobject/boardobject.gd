@@ -10,6 +10,7 @@ class_name BoardObject extends Node2D
 @export var deathParticlesScene:PackedScene
 
 var objectName:StringName
+var mask:Control
 
 var state:DracominoHandler.StateBoardObject:
 	set(value):
@@ -27,9 +28,35 @@ var state:DracominoHandler.StateBoardObject:
 				if not loc_ctx.updated.is_connected(locationContext_updated.emit):
 					loc_ctx.updated.connect(locationContext_updated.emit.bind(loc_ctx))
 				if loc_ctx.item: locationContext_updated.emit(loc_ctx)
+			updateMaskTooltip()
+
+static var BOARD_OBJECT_MASK_SCENE:PackedScene = load("res://ui/boardobjectmask.tscn")
 
 signal collected()
 signal locationContext_updated(loc_ctx:DracominoHandler.LocationContext)
+
+func _ready() -> void:
+	locationContext_updated.connect(updateMaskTooltip.unbind(1))
+	var node:Node = BOARD_OBJECT_MASK_SCENE.instantiate()
+	if node is Control:
+		mask = node
+		add_child(mask)
+		updateMaskTooltip()
+	else:
+		node.queue_free()
+		printerr("BoardObject._ready error: board object mask is not a control")
+
+func updateMaskTooltip() -> void:
+	if mask:
+		if state and state.isLocation:
+			var locData:CONSTANTS.LocationData = CONSTANTS.LOCATIONS.get(state.loc_id)
+			if locData is CONSTANTS.LocationData:
+				mask.tooltip_text = locData.prettyName
+				var loc_ctx:DracominoHandler.LocationContext = DracominoHandler.LocationContext.getFromId(state.loc_id)
+				if loc_ctx and loc_ctx.hinted and loc_ctx.item:
+					mask.tooltip_text += "\n(%s)"%loc_ctx.item.getInfoString()
+				return
+	mask.tooltip_text = ""
 
 func attachTimerAndOffset(timer:ActivityTimer, offset:float) -> void: ## Pass anim sync setup to AnimationSyncConfig
 	if animSync:

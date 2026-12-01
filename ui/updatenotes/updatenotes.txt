@@ -1,4 +1,6 @@
-An Android build has been released! There's still some improvements that have to be done for UI, but the game is playable whereever you need to go. To play, download Dracomino.apk from the releases page. Sorry, if you have a non-Android device. This doesn't work well on many mobile web browsers, and you may encounter issues.
+An Android build has been released! There's still some improvements that have to be done for UI, but the game is playable whereever you need to go. To play, download Dracomino.apk from the releases page. 
+
+For those with a non-Android mobile device, there's also limited support on mobile web browsers. Just visit the web page on your device. Some browsers will not work, so try another browser if you encounter issues.
 
 Save files are also here! Playing multiple seeds at once? You can now make a save file for each seed you're playing. You can even play even play offline without losing your progress.
 

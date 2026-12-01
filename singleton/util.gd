@@ -381,3 +381,9 @@ class TouchState:
 		if dragStart:
 			return drag / getDragTime()
 		return Vector2.ZERO
+
+## Get max size allowed for sub windows
+static func getMaxSubwindowSize() -> Vector2i:
+	if Config.windowScaling:
+		return Game.NATIVE_VIEWPORT_SIZE
+	return Game.NATIVE_VIEWPORT_SIZE * Game.globalZoom

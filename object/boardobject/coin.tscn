@@ -49,21 +49,6 @@ _data = {
 &"anim": SubResource("Animation_lcvo8")
 }
 
-[sub_resource type="Animation" id="Animation_301s1"]
-resource_name = "default"
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath(".:texture")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 1,
-"values": [ExtResource("1_lcvo8")]
-}
-
 [sub_resource type="Animation" id="Animation_h4frr"]
 length = 0.001
 tracks/0/type = "value"
@@ -79,8 +64,8 @@ tracks/0/keys = {
 "values": [ExtResource("1_lcvo8")]
 }
 
-[sub_resource type="Animation" id="Animation_4u11l"]
-resource_name = "useful"
+[sub_resource type="Animation" id="Animation_301s1"]
+resource_name = "default"
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -91,7 +76,22 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
-"values": [ExtResource("4_n2enf")]
+"values": [ExtResource("1_lcvo8")]
+}
+
+[sub_resource type="Animation" id="Animation_dy2bm"]
+resource_name = "nothing"
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:texture")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("7_sk1uc")]
 }
 
 [sub_resource type="Animation" id="Animation_iu7fd"]
@@ -124,21 +124,6 @@ tracks/0/keys = {
 "values": [ExtResource("6_vxc45")]
 }
 
-[sub_resource type="Animation" id="Animation_dy2bm"]
-resource_name = "nothing"
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath(".:texture")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 1,
-"values": [ExtResource("7_sk1uc")]
-}
-
 [sub_resource type="Animation" id="Animation_twqhn"]
 resource_name = "trap"
 tracks/0/type = "value"
@@ -152,6 +137,21 @@ tracks/0/keys = {
 "transitions": PackedFloat32Array(1),
 "update": 1,
 "values": [ExtResource("8_sk1uc")]
+}
+
+[sub_resource type="Animation" id="Animation_4u11l"]
+resource_name = "useful"
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:texture")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("4_n2enf")]
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_vxc45"]

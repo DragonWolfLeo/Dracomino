@@ -1,3 +1,9 @@
+Version 0.3.5.2 (2026 November 30)
+ - Show location name (and hinted item there) when hovering over coins (desktop only)
+ - Fix crash when loading a new seed
+ - Fix crash on Android introduced last version when toggling the side panel
+ - Added prompt on mobile web to workaround Godot's poor support for text editing on this platform. May not work on some browsers.
+
 Version 0.3.5.1 (2026 November 29)
  - Show correct names of other players' items
  - UI scale affects sub-windows too
