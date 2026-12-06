@@ -1,3 +1,7 @@
+Version 0.3.5.3 (dev-beta)
+ - Add in-game log viewer
+ - Fix obscure crashes
+
 Version 0.3.5.2 (2026 November 30)
  - Show location name (and hinted item there) when hovering over coins (desktop only)
  - Fix crash when loading a new seed
