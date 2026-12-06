@@ -109,6 +109,7 @@ layout_mode = 2
 size_flags_horizontal = 0
 horizontal_scroll_mode = 0
 script = ExtResource("11_3joyb")
+vertical_scroll_mode = 4
 
 [node name="HoldBar" type="VBoxContainer" parent="Main/SubViewport/PuzzleMode/PuzzleHUD/HoldContainer/ScrollContainer"]
 layout_mode = 2
@@ -136,6 +137,7 @@ layout_mode = 2
 size_flags_horizontal = 8
 horizontal_scroll_mode = 0
 script = ExtResource("11_3joyb")
+vertical_scroll_mode = 4
 
 [node name="PreviewBar" type="VBoxContainer" parent="Main/SubViewport/PuzzleMode/PuzzleHUD/PreviewContainer/ScrollContainer"]
 clip_contents = true

@@ -172,6 +172,7 @@ layout_mode = 2
 follow_focus = true
 script = ExtResource("4_g41us")
 signalName = &"toggle_client"
+vertical_scroll_mode = 4
 
 [node name="DracominoClient" parent="ScrollContainer" instance=ExtResource("3_ygsa4")]
 layout_mode = 2
