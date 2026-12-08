@@ -10,6 +10,7 @@ func _ready() -> void:
 	super()
 	if scroll_cont:
 		scrollbar = scroll_cont.get_v_scroll_bar()
+	visibility_changed.connect(_on_visibility_changed)
 
 func _process(_delta):
 	if Engine.is_editor_hint(): return
@@ -51,3 +52,8 @@ func _gui_input(event):
 		scrollStrength = Input.get_action_strength("scrollDown") - Input.get_action_strength("scrollUp")
 		accept_event()
 		return
+
+func _on_visibility_changed() -> void:
+	if is_visible_in_tree():
+		scroll_bottom()
+
