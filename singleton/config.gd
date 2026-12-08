@@ -15,7 +15,7 @@ var isNewVersion:bool = false
 @onready var isWeb:bool = OS.get_name() == "Web"
 @onready var isMobile:bool = OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 @onready var isEditor:bool = OS.has_feature("editor")
-@onready var windowScaling:bool = isWeb and isMobile ## Scale windows instead game's subviewport
+@onready var windowScaling:bool = true ## Scale windows instead game's subviewport
 var SAVEFILEPATH = "user://auto.save"
 var CONFIGPATH = "user://config.json"
 @onready var DEFAULT_SETTINGS:Dictionary[StringName, Variant] = {
