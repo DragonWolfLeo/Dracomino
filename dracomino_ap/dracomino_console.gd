@@ -1,5 +1,5 @@
 @tool
-extends BaseConsole
+extends "res://godot_ap/ui/console/rich_text_console.gd"
 
 var SCROLL_SPEED:float = 6.0
 var scrollStrength:float = 0.0
@@ -51,8 +51,3 @@ func _gui_input(event):
 		scrollStrength = Input.get_action_strength("scrollDown") - Input.get_action_strength("scrollUp")
 		accept_event()
 		return
-
-func _on_new_message(_node: Node) -> void:
-	if scroll_to_bottom_on_new_message:
-		await get_tree().create_timer(0.1).timeout
-		scroll_bottom()
