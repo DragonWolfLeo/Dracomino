@@ -1,6 +1,6 @@
-Version 0.3.6 (dev-beta)
+Version 0.3.6 (2026 December 10)
  - Add in-game log viewer
- - Rework console. You should see improved performance, less visual weirdness, and the ability to select and copy text
+ - Rework console. You should see improved performance, less visual weirdness, and the ability to select and copy text on desktop
  - Console no longer scrolls to bottom when backreading
  - Console scrolls to bottom when re-opening the console tab
  - Fix obscure crashes
