@@ -224,6 +224,7 @@ scroll_cont = NodePath("PanelContainer/ScrollContainer")
 parts_cont = NodePath("PanelContainer/ScrollContainer/PartsContainer")
 spacing = 4
 scroll_to_bottom_on_new_message = true
+max_parts = 500
 
 [node name="PanelContainer" type="PanelContainer" parent="Console/ConsoleBox/ConsoleMargin/ConsoleBG/Row/Console"]
 layout_mode = 1

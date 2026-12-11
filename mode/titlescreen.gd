@@ -60,6 +60,10 @@ func _gui_input(event: InputEvent) -> void:
 			nextValidFocus.grab_focus()
 			accept_event()
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("debug"):
+		showLogViewer()
+
 # === Functions ===
 func updateVersionInfo() -> void: ## Fill in version info on bottom of title screen
 	var versionInfo:String = Config.getVersionNum(true)
@@ -84,6 +88,12 @@ func checkIsNewVersion() -> void:
 func makeWebNoticePopup() -> void:
 	var _window:Window = MOBILE_WEB_NOTICE_WINDOW_SCENE.instantiate() as Window
 	_window.popup_exclusive_centered(self)
+
+func showLogViewer() -> void:
+	var logviewer:AcceptDialog = (load("res://ui/logviewer.tscn") as PackedScene).instantiate()
+	add_child(logviewer)
+	logviewer.popup_centered()
+	logviewer.visibility_changed.connect(logviewer.queue_free)
 	
 # === Events ===
 func _on_ButtonChangeLog_pressed() -> void:
@@ -104,3 +114,6 @@ func _on_submenu_hidden(menu:Control) -> void:
 			return
 	# Return to main menu if no menu is visible
 	showSubmenu()
+
+func _on_ButtonLogs_pressed() -> void:
+	showLogViewer()

@@ -1,3 +1,10 @@
+Version 0.3.6 (2026 December 10)
+ - Add in-game log viewer
+ - Rework console. You should see improved performance, less visual weirdness, and the ability to select and copy text on desktop
+ - Console no longer scrolls to bottom when backreading
+ - Console scrolls to bottom when re-opening the console tab
+ - Fix obscure crashes
+
 Version 0.3.5.2 (2026 November 30)
  - Show location name (and hinted item there) when hovering over coins (desktop only)
  - Fix crash when loading a new seed

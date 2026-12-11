@@ -1,5 +1,5 @@
 @tool
-extends BaseConsole
+extends "res://godot_ap/ui/console/rich_text_console.gd"
 
 var SCROLL_SPEED:float = 6.0
 var scrollStrength:float = 0.0
@@ -10,6 +10,7 @@ func _ready() -> void:
 	super()
 	if scroll_cont:
 		scrollbar = scroll_cont.get_v_scroll_bar()
+	visibility_changed.connect(_on_visibility_changed)
 
 func _process(_delta):
 	if Engine.is_editor_hint(): return
@@ -52,7 +53,7 @@ func _gui_input(event):
 		accept_event()
 		return
 
-func _on_new_message(_node: Node) -> void:
-	if scroll_to_bottom_on_new_message:
-		await get_tree().create_timer(0.1).timeout
+func _on_visibility_changed() -> void:
+	if is_visible_in_tree():
 		scroll_bottom()
+
