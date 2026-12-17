@@ -1157,8 +1157,8 @@ func giveMana(amount:float, shareThroughEnergyLink:bool = true) -> void:
 	var sharedMana:float = 0.0
 	if shareThroughEnergyLink and FlagManager.isFlagSet("energy_link"):
 		sharedMana = manaEarned * CONSTANTS.ENERGY_LINK_SHARE
-		sendEnergy(round(sharedMana * CONSTANTS.MANA_TO_ENERGY_RATIO))
-	worldFlagHolder.count("mana", "earned", manaEarned - sharedMana, true)
+		sendEnergy(roundi(sharedMana * CONSTANTS.MANA_TO_ENERGY_RATIO))
+	worldFlagHolder.count("mana", "earned", roundi(manaEarned - sharedMana), true)
 
 func sendEnergy(amount:int = 0):
 	amount += _energySendBuffer

@@ -8,7 +8,7 @@ signal stateflags_aboutToDirty(flags)
 signal stateflags_dirty()
 signal stateflags_reset()
 
-### Static Variables
+# === Static Variables ===
 static var PRIORITY:Dictionary[StringName, float] = {
 	OBJECT = 6,
 	DIALOGUE = 5,
@@ -18,7 +18,7 @@ static var PRIORITY:Dictionary[StringName, float] = {
 	MAIN = 1,
 }
 
-### Variables
+# === Variables ===
 @export var priority:float = 0
 @export var defaultThreshold:int = 1
 var stateFlags:Dictionary:
@@ -40,7 +40,7 @@ var stateFlags:Dictionary:
 		stateflags_dirty.emit()
 		
 var tempFlags:Dictionary
-var queuedFlags:Array
+var queuedFlags:Array[StringName]
 var monitoring:bool = true:
 	set(value):
 		if stateFlags.is_empty() and tempFlags.is_empty():
@@ -58,7 +58,7 @@ var IS_FLAG_SET_OPERATORS:Array[Dictionary] = [
 	},
 ]
 
-### Virtuals ###
+# === Virtuals ===
 func _init(_priority:float = 0.0) -> void:
 	name = "FlagHolder"
 	priority = _priority
@@ -69,25 +69,30 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	monitoring = false
 
-### Functions ###
-func resetStateFlags():
+# === Functions ===
+func resetStateFlags() -> void:
 	stateFlags.clear()
 	tempFlags.clear()
 	queuedFlags.clear()
 	stateflags_reset.emit()
 
-func setFlag(flag:String, value = null, temp:bool = false):
+## Version of setFlag that is used by command manager
+func setFlag_command(flag:String, value:Variant = null, temp:bool = false) -> void:
 	# Accept single string with space
-	if value == null and " " in flag:
-		var arr = flag.split(" ", false, 1)
-		arr.resize(2)
-		value = arr[1]
-		flag = arr[0]
+	if value == null:
+		if " " in flag:
+			var arr = flag.split(" ", false, 1)
+			arr.resize(2)
+			value = arr[1]
+			flag = arr[0]
+		else:
+			# Default to 1
+			value = 1
 
-	# Default to 1
-	if value == null: value = 1
-	
-	# Force to string
+	setFlag(flag, value, temp)
+
+func setFlag(flag:StringName, value:Variant = 1, temp:bool = false) -> void:	
+	# Force value to string
 	if value is StringName: value = value as String
 
 	# Warn operators
@@ -98,7 +103,7 @@ func setFlag(flag:String, value = null, temp:bool = false):
 					{flag=flag,value=value,o=o}
 				))
 	
-	var collection = tempFlags if temp else stateFlags
+	var collection := tempFlags if temp else stateFlags
 	if collection.has(flag) and typeof(collection[flag]) == typeof(value) and collection[flag] == value:
 		return
 	stateflags_aboutToDirty.emit([flag])
@@ -107,18 +112,18 @@ func setFlag(flag:String, value = null, temp:bool = false):
 	stateflag_changed.emit(flag)
 	stateflag_set.emit(flag)
 	
-func setTempFlag(flag:String, value = null):
+func setTempFlag(flag:StringName, value:Variant = null) -> void:
 	setFlag(flag,value,true)
 	
-func queueFlag(flag:String):
+func queueFlag(flag:StringName) -> void:
 	queuedFlags.append(flag)
 	
-func setQueuedFlags():
+func setQueuedFlags() -> void:
 	while queuedFlags.size():
 		setFlag(queuedFlags.pop_front())
 
-func clearFlag(flag:String, temp:= false):
-	var collection = tempFlags if temp else stateFlags
+func clearFlag(flag:StringName, temp:= false) -> void:
+	var collection := tempFlags if temp else stateFlags
 	if !collection.has(flag):
 		return
 	stateflags_aboutToDirty.emit([flag])
@@ -127,10 +132,10 @@ func clearFlag(flag:String, temp:= false):
 	stateflag_changed.emit(flag)
 	stateflag_cleared.emit(flag)
 	
-func clearTempFlag(flag:String):
+func clearTempFlag(flag:StringName):
 	clearFlag(flag, true)
 
-func isFlagSet(flag:String) -> bool:
+func isFlagSet(flag:StringName) -> bool:
 	return _isFlagSet_basic(flag)
 
 func isFlagExpressionSet(expression:String) -> bool:
@@ -147,9 +152,9 @@ func isFlagExpressionSet(expression:String) -> bool:
 	#
 	return _isFlagSet_basic(expression)
 
-func _isFlagSet_basic(flag:String):
-	var collections = [stateFlags, tempFlags]
-	for collection in collections:
+func _isFlagSet_basic(flag:StringName) -> bool:
+	var collections:Array = [stateFlags, tempFlags]
+	for collection:Dictionary in collections:
 		if collection.has(flag):
 			var f = collection[flag]
 			if f is Dictionary: # It's a count set. We need to count if it reaches the threshold
@@ -161,7 +166,7 @@ func _isFlagSet_basic(flag:String):
 				return f != null # It's a primitive value. Just return it
 	return false
 
-func isFlagEqual(flag:String, value:String) -> bool:
+func isFlagEqual(flag:StringName, value:String) -> bool:
 	if flag.is_empty(): return false
 
 	# Warn operators
@@ -172,8 +177,8 @@ func isFlagEqual(flag:String, value:String) -> bool:
 					{flag=flag,value=value,o=o}
 				))
 	#
-	var collections = [stateFlags, tempFlags]
-	for collection in collections:
+	var collections:Array = [stateFlags, tempFlags]
+	for collection:Dictionary in collections:
 		if collection.has(flag):
 			var f = collection[flag]
 			if f is Dictionary: # It's a count set. We need to count if it reaches the threshold
@@ -187,20 +192,20 @@ func isFlagEqual(flag:String, value:String) -> bool:
 				return f == value
 	return false
 	
-func getFlagValue(flag:String):
-	var f = stateFlags.get(flag)
+func getFlagValue(flag:StringName) -> Variant:
+	var f:Variant = stateFlags.get(flag)
 	return (
 		getTotalCountAmount(flag) if f is Dictionary
 		else f
 	)
 	
-func getIntFlagValue(flag:String) -> int:
+func getIntFlagValue(flag:StringName) -> int:
 	var result:Variant = getFlagValue(flag)
 	if result is int or result is float:
 		return int(result)
 	return 0
 
-func getTotalCountAmount(flag:String) -> int:
+func getTotalCountAmount(flag:StringName) -> int:
 	var f = stateFlags.get(flag)
 	if f:
 		if f is Dictionary:
@@ -212,8 +217,8 @@ func getTotalCountAmount(flag:String) -> int:
 		else:
 			return getIntFlagValue(flag)
 	return 0
-	
-func count(countSetId:String, key = null, weight = null, add := false):
+
+func count_command(countSetId:StringName, key = null, weight = null, add := false) -> void:
 	# Accept single string with space
 	if key == null and " " in countSetId:
 		var arr = countSetId.split(" ", false, 3)
@@ -239,11 +244,12 @@ func count(countSetId:String, key = null, weight = null, add := false):
 				weight = weight,
 				add = arr[3],
 			}))
-	
 	# Defaults
 	if weight == null: weight = 1 as int
 	if key == null: key = ""
-	
+	count(countSetId, key, weight, add)
+
+func count(countSetId:StringName, key:StringName = "", weight:int = 1, add := false) -> void:	
 	# Check if the set exists
 	if !stateFlags.has(countSetId):
 		stateFlags[countSetId] = {threshold = defaultThreshold}
@@ -272,7 +278,7 @@ func count(countSetId:String, key = null, weight = null, add := false):
 	elif wasSet and not isSetNow:
 		stateflag_cleared.emit(countSetId)
 		
-func _set_counted_flag(countSetId:String, key:String):
+func _set_counted_flag(countSetId:String, key:String) -> void:
 	if key == "threshold": return
 	var countedFlag = "counted_"+countSetId+"_"+key
 	if !stateFlags.has(countSetId):

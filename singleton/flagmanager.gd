@@ -22,17 +22,17 @@ class SpecialFlagHolderHandler:
 	func _clearFlagHolder():
 		flagHolder = null
 
-	func setFlag(flag:String, value = null, temp:bool = false):
+	func setFlag(flag:String, value:Variant = null, temp:bool = false) -> void:
 		if flagHolder != null:
-			flagHolder.setFlag(flag, value, temp)
+			flagHolder.setFlag_command(flag, value, temp)
 
-	func clearFlag(flag:String, temp:= false):
+	func clearFlag(flag:String, temp:= false) -> void:
 		if flagHolder != null:
 			flagHolder.clearFlag(flag, temp)
 
-	func count(countSetId:String, key = null, weight = null, add := false):
+	func count(countSetId:String, key:Variant = null, weight:Variant = null, add := false) -> void:
 		if flagHolder != null:
-			flagHolder.count(countSetId, key, weight, add)
+			flagHolder.count_command(countSetId, key, weight, add)
 
 var HANDLERS:Dictionary[StringName, SpecialFlagHolderHandler] = {
 	MAIN = SpecialFlagHolderHandler.new(),
@@ -80,13 +80,13 @@ var IS_FLAG_SET_OPERATORS:Array[Dictionary] = [
 ]
 var OPERATOR_SYMBOLS:Array[String] = ["=", "+", "/", "!"]
 
-### Virtuals
+# === Virtuals ===
 func _ready() -> void:
 	SignalBus.registerSignalDistributor(stateflag_set, "stateflag_set")
 	SignalBus.registerSignalDistributor(stateflag_changed, "stateflag_changed")
 	SignalBus.registerSignalDistributor(stateflag_cleared, "stateflag_cleared")
 
-### Registration (Flag holders call on enter_tree) ###
+# === Registration (Flag holders call on enter_tree) ===
 func registerMonitoredFlagHolder(object: FlagHolder):
 	if not flagHolders.has(object):
 		object.stateflags_aboutToDirty.connect(_on_stateflags_aboutToDirty.bind(object))
@@ -103,32 +103,32 @@ func _unregisterMonitoredFlagHolder(object: FlagHolder):
 	object.stateflags_aboutToDirty.disconnect(_on_stateflags_aboutToDirty)
 	flagHolders.erase(object)
 
-### State flag relay functions ###
-func setFlag(flag:String, value = null, temp:bool = false):
+# === State flag relay functions ===
+func setFlag(flag:String, value:Variant = 1, temp:bool = false) -> void:
 	if HANDLERS.MAIN.flagHolder != null:
 		HANDLERS.MAIN.flagHolder.setFlag(flag, value, temp)
 	
-func setTempFlag(flag:String, value = null):
+func setTempFlag(flag:String, value:Variant = 1) -> void:
 	if HANDLERS.MAIN.flagHolder != null:
 		HANDLERS.MAIN.flagHolder.setFlag(flag, value, true)
 	
-func queueFlag(flag:String):
+func queueFlag(flag:StringName) -> void:
 	if HANDLERS.MAIN.flagHolder != null:
 		HANDLERS.MAIN.flagHolder.queuedFlags.append(flag)
 	
-func setQueuedFlags():
+func setQueuedFlags() -> void:
 	if HANDLERS.MAIN.flagHolder != null:
 		HANDLERS.MAIN.flagHolder.setQueuedFlags()
 
-func clearFlag(flag:String, temp:= false):
+func clearFlag(flag:StringName, temp:= false) -> void:
 	if HANDLERS.MAIN.flagHolder != null:
 		HANDLERS.MAIN.flagHolder.clearFlag(flag, temp)
 	
-func clearTempFlag(flag:String):
+func clearTempFlag(flag:StringName) -> void:
 	if HANDLERS.MAIN.flagHolder != null:
 		HANDLERS.MAIN.flagHolder.clearFlag(flag, true)
 
-func isFlagSet(flag:String) -> bool:
+func isFlagSet(flag:StringName) -> bool:
 	return _isFlagSet_basic(flag)
 
 func isFlagExpressionSet(expression:String) -> bool:
@@ -144,7 +144,7 @@ func isFlagExpressionSet(expression:String) -> bool:
 
 	return _isFlagSet_basic(expression)
 
-func _isFlagSet_basic(flag:String) -> bool:
+func _isFlagSet_basic(flag:StringName) -> bool:
 	# Check if flag is set anywhere
 	for fh in flagHolders:
 		if not fh.monitoring:
@@ -155,7 +155,7 @@ func _isFlagSet_basic(flag:String) -> bool:
 
 	return false
 	
-func getFlagValue(flag:String) -> Variant:
+func getFlagValue(flag:StringName) -> Variant:
 	var result = null
 	var priority:float = 0.0
 	for fh in flagHolders:
@@ -167,13 +167,13 @@ func getFlagValue(flag:String) -> Variant:
 			priority = fh.priority
 	return result
 
-func getIntFlagValue(flag:String) -> int:
+func getIntFlagValue(flag:StringName) -> int:
 	var result:Variant = getFlagValue(flag)
 	if result is int or result is float:
 		return int(result)
 	return 0
 
-func getTotalCountAmount(flag:String) -> int:
+func getTotalCountAmount(flag:StringName) -> int:
 	var amount:int = 0
 	for fh in flagHolders:
 		if not fh.monitoring:
@@ -182,23 +182,23 @@ func getTotalCountAmount(flag:String) -> int:
 
 	return amount
 	
-func count(countSetId:String, key = null, weight = null, add := false):
+func count(countSetId:StringName, key:StringName = "", weight:int = 1, add := false) -> void:
 	if HANDLERS.MAIN.flagHolder != null:
 		HANDLERS.MAIN.flagHolder.count(countSetId, key, weight, add)
 
-### Events
-func _on_stateflags_aboutToDirty(flags, source:FlagHolder):
-	var flagWasSet = {}
-	var flagPrevValue = {}
-	var flagTotalCount = {}
+# === Events ===
+func _on_stateflags_aboutToDirty(flags:Array, source:FlagHolder) -> void:
+	var flagWasSet:Dictionary[StringName, bool] = {}
+	var flagPrevValue:Dictionary[StringName, Variant] = {}
+	var flagTotalCount:Dictionary[StringName, int] = {}
 	# Store previous state of to-become-dirty flags
-	for flag in flags:
+	for flag:StringName in flags:
 		flagWasSet[flag] = _isFlagSet_basic(flag)
 		flagPrevValue[flag] = getFlagValue(flag)
 		flagTotalCount[flag] = getTotalCountAmount(flag)
 	await source.stateflags_dirty
 	# Emit registeredSignals for what actually happened
-	for flag in flags:
+	for flag:StringName in flags:
 		if _isFlagSet_basic(flag):
 			if !flagWasSet[flag]:
 				stateflag_set.emit(flag)
