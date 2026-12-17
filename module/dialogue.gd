@@ -90,8 +90,8 @@ class DialogueLine:
 		return renderedLine
 
 class DialogueCondition:
-	var flag:StringName
-	var notFlag:StringName
+	var flag:String
+	var notFlag:String
 	var isElse:bool = false
 	func isMet() -> bool:
 		if (flag.length() and !FlagManager.isFlagExpressionSet(flag)): return false
@@ -328,7 +328,7 @@ static func parseLine(line:String) -> DialogueLine:
 								command.type = params[0]
 								if params[1]:
 									var parsed:Dictionary = parseParams(params[1])
-									command.option = parsed.get("option")
+									command.option = parsed.get("option", "")
 									command.condition = parsed.get("condition")
 								command.invisible = commandConfig.invisible
 								dl.commands.append(command)
@@ -359,9 +359,10 @@ static func parseNavTagParams(rawText:String) -> NavTag:
 
 static func parseTag(rawText:String) -> DialogueData:
 	# Split string into type and parameters
-	var params:PackedStringArray = rawText.to_lower().split(" ", false, 1)
+	var params:PackedStringArray = rawText.split(" ", false, 1)
 	# Fill in empty space
 	params.resize(2)
+	params[0] = params[0].to_lower()
 	var type = params[0].to_upper()
 	var tdef:TagDefinition = TAGS.get(type)
 
@@ -373,32 +374,39 @@ static func parseTag(rawText:String) -> DialogueData:
 		ret["id"] = rawText 
 		var condition:DialogueCondition = DialogueCondition.new()
 		ret["condition"] = condition
-		var ifParams:Array = rawText.to_lower().split(" ", false, 5) as Array
-		match ifParams:
+		var ifParams_lower:Array = rawText.to_lower().split(" ", false, 5) as Array
+		var ifParams_preserved:Array = rawText.split(" ", false, 5) as Array
+		match ifParams_lower:
 			["else", ..]:
 				condition.isElse = true
-				ifParams.pop_front()
-		match ifParams: # Don't require "if" if this is an "else"
+				ifParams_lower.pop_front()
+				ifParams_preserved.pop_front()
+		match ifParams_lower: # Don't require "if" if this is an "else"
 			["if", ..]:
-				ifParams.pop_front()
-		match ifParams:
-			[var flag, "not", "if", var notFlag]:
-				condition.flag = flag
-				condition.notFlag = notFlag
-				params[1] = flag + " not " + notFlag
-			[var flag, "not", var notFlag]:
-				condition.flag = flag
-				condition.notFlag = notFlag
-				params[1] = flag + " not " + notFlag
-			["not", var notFlag, ..]:
-				condition.notFlag = notFlag
-				params[1] = "not " + notFlag
-			[var flag, ..]: 
-				condition.flag = flag
-				params[1] = flag
+				ifParams_lower.pop_front()
+				ifParams_preserved.pop_front()
+		match ifParams_lower:
+			[_, "not", "if", _]:
+				# Pattern: flag not if notflag
+				condition.flag = ifParams_preserved[0]
+				condition.notFlag =  ifParams_preserved[3]
+				params[1] = condition.flag + " not " + condition.notFlag
+			[_, "not", _]:
+				# Pattern: flag not notflag
+				condition.flag = ifParams_preserved[0]
+				condition.notFlag = ifParams_preserved[2]
+				params[1] = condition.flag + " not " + condition.notFlag
+			["not", _, ..]:
+				# Pattern: not notflag
+				condition.notFlag = ifParams_preserved[1]
+				params[1] = "not " + condition.notFlag
+			[_, ..]: 
+				# Pattern: flag
+				condition.flag = ifParams_preserved[0]
+				params[1] = condition.flag
 	elif params[1]: 
 		var parsed:Dictionary = parseParams(params[1])
-		ret["id"] = parsed.get("option")
+		ret["id"] = parsed.get("option", "").to_lower()
 		if tdef.canBeConditional:
 			ret["hidden"] = parsed.get("hidden", false)
 			ret["condition"] = parsed.get("condition")
@@ -418,21 +426,27 @@ static func parseParams(rawText:String) -> Dictionary:
 	var m:RegExMatch = regex.search(rawText)
 	if m:
 		ret.option = rawText.substr(0, m.get_start()).strip_edges()
-		var params:Array = rawText.substr(m.get_start()).to_lower().split(" ", false) as Array
+		var params_lower:Array = rawText.substr(m.get_start()).to_lower().split(" ", false) as Array
+		var params_preserved:Array = rawText.substr(m.get_start()).split(" ", false) as Array
 		ret.condition = DialogueCondition.new()
-		match params:
-			["if", var flag, "hidden", "if", var notFlag]:
-				ret.condition.flag = flag
-				ret.condition.notFlag = notFlag
-			["if", var flag, "not", "if", var notFlag]:
-				ret.condition.flag = flag
-				ret.condition.notFlag = notFlag
-			["hidden", "if", var notFlag]:
-				ret.condition.notFlag = notFlag
-			["if", "not", var notFlag]:
-				ret.condition.notFlag = notFlag
-			["if", var flag]: 
-				ret.condition.flag = flag
+		match params_lower:
+			["if", _, "hidden", "if", _]:
+				# Pattern: if flag hidden if notflag
+				ret.condition.flag = params_preserved[1]
+				ret.condition.notFlag = params_preserved[4]
+			["if", _, "not", "if", _]:
+				# Pattern: if flag not if notflag
+				ret.condition.flag = params_preserved[1]
+				ret.condition.notFlag = params_preserved[4]
+			["hidden", "if", _]:
+				# Pattern: hidden if notflag
+				ret.condition.notFlag = params_preserved[2]
+			["if", "not", _]:
+				# Pattern: if not notflag
+				ret.condition.notFlag = params_preserved[2]
+			["if", _]: 
+				# Pattern: if flag
+				ret.condition.flag = params_preserved[1]
 			["hidden"]: 
 				ret.hidden = true
 			_: printerr("Failed to parse condition params: "+rawText)

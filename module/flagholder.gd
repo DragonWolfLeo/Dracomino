@@ -84,8 +84,6 @@ func setFlag(flag:String, value = null, temp:bool = false):
 		value = arr[1]
 		flag = arr[0]
 
-	assert(flag == flag.to_lower(), "Setting flag name that is not lower case: %s"%flag) # Enforce snake case
-
 	# Default to 1
 	if value == null: value = 1
 	
@@ -99,8 +97,6 @@ func setFlag(flag:String, value = null, temp:bool = false):
 				print("Warning! setFlag({flag}={value}) {o} found in flag {flag}. This won't be parsed and probably won't evaluate correctly!".format(
 					{flag=flag,value=value,o=o}
 				))
-		
-	flag = flag.to_lower()
 	
 	var collection = tempFlags if temp else stateFlags
 	if collection.has(flag) and typeof(collection[flag]) == typeof(value) and collection[flag] == value:
@@ -123,7 +119,6 @@ func setQueuedFlags():
 
 func clearFlag(flag:String, temp:= false):
 	var collection = tempFlags if temp else stateFlags
-	flag = flag.to_lower()
 	if !collection.has(flag):
 		return
 	stateflags_aboutToDirty.emit([flag])
@@ -150,7 +145,7 @@ func isFlagExpressionSet(expression:String) -> bool:
 			if opconfig.has("fn"):
 				return (opconfig.fn as Callable).call(expression.trim_prefix(opconfig.startsWith))
 	#
-	return _isFlagSet_basic(expression.to_lower())
+	return _isFlagSet_basic(expression)
 
 func _isFlagSet_basic(flag:String):
 	var collections = [stateFlags, tempFlags]
@@ -168,7 +163,6 @@ func _isFlagSet_basic(flag:String):
 
 func isFlagEqual(flag:String, value:String) -> bool:
 	if flag.is_empty(): return false
-	flag = flag.to_lower()
 
 	# Warn operators
 	if Config.debugMode:
@@ -190,11 +184,10 @@ func isFlagEqual(flag:String, value:String) -> bool:
 				return false
 			else:
 				# Check case-insensitive because flags (including expressions) are lowercased in dialogue conditions
-				return f.to_lower() == value.to_lower()
+				return f == value
 	return false
 	
 func getFlagValue(flag:String):
-	flag = flag.to_lower()
 	var f = stateFlags.get(flag)
 	return (
 		getTotalCountAmount(flag) if f is Dictionary
@@ -208,7 +201,6 @@ func getIntFlagValue(flag:String) -> int:
 	return 0
 
 func getTotalCountAmount(flag:String) -> int:
-	flag = flag.to_lower()
 	var f = stateFlags.get(flag)
 	if f:
 		if f is Dictionary:
@@ -223,7 +215,6 @@ func getTotalCountAmount(flag:String) -> int:
 	
 func count(countSetId:String, key = null, weight = null, add := false):
 	# Accept single string with space
-	countSetId = countSetId.to_lower()
 	if key == null and " " in countSetId:
 		var arr = countSetId.split(" ", false, 3)
 		countSetId = arr[0]
