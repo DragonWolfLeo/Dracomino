@@ -4,6 +4,7 @@ signal stateflag_changed(flag)
 signal stateflag_set(flag)
 signal stateflag_cleared(flag)
 signal stateflags_reset()
+signal stateflags_dirty()
 
 class SpecialFlagHolderHandler:
 	var flagHolder:FlagHolder:
@@ -187,29 +188,40 @@ func count(countSetId:StringName, key:StringName = "", weight:int = 1, add := fa
 		HANDLERS.MAIN.flagHolder.count(countSetId, key, weight, add)
 
 # === Events ===
+var _flagWasSet:Dictionary[StringName, bool]
+var _flagPrevValue:Dictionary[StringName, Variant]
+var _flagTotalCount:Dictionary[StringName, int]
 func _on_stateflags_aboutToDirty(flags:Array, source:FlagHolder) -> void:
-	var flagWasSet:Dictionary[StringName, bool] = {}
-	var flagPrevValue:Dictionary[StringName, Variant] = {}
-	var flagTotalCount:Dictionary[StringName, int] = {}
 	# Store previous state of to-become-dirty flags
 	for flag:StringName in flags:
-		flagWasSet[flag] = _isFlagSet_basic(flag)
-		flagPrevValue[flag] = getFlagValue(flag)
-		flagTotalCount[flag] = getTotalCountAmount(flag)
+		if not _flagWasSet.has(flag):
+			_flagWasSet[flag] = _isFlagSet_basic(flag)
+			_flagPrevValue[flag] = getFlagValue(flag)
+			_flagTotalCount[flag] = getTotalCountAmount(flag)
+	
+	# Do this in a way that won't call this thousands of times in a frame
+	if not stateflags_dirty.is_connected(_on_stateflags_dirty):
+		stateflags_dirty.connect(_on_stateflags_dirty, CONNECT_ONE_SHOT)
 	await source.stateflags_dirty
+	stateflags_dirty.emit.call_deferred()
+
+func _on_stateflags_dirty() -> void:
 	# Emit registeredSignals for what actually happened
-	for flag:StringName in flags:
+	for flag:StringName in _flagWasSet.keys():
 		if _isFlagSet_basic(flag):
-			if !flagWasSet[flag]:
+			if !_flagWasSet[flag]:
 				stateflag_set.emit(flag)
-		elif flagWasSet[flag]:
+		elif _flagWasSet[flag]:
 			stateflag_cleared.emit(flag)
 		
 		var v1 = getFlagValue(flag)
-		var v2 = flagPrevValue[flag]
+		var v2 = _flagPrevValue[flag]
 		if (
 			typeof(v1) != typeof(v2)
 			or (v1 != v2)
-			or (flagTotalCount[flag] != getTotalCountAmount(flag))
+			or (_flagTotalCount[flag] != getTotalCountAmount(flag))
 		):
 			stateflag_changed.emit(flag)
+	_flagWasSet.clear()
+	_flagPrevValue.clear()
+	_flagTotalCount.clear()
