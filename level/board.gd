@@ -387,13 +387,19 @@ static func getCellsDifference(cells:Array[Vector2i], subtracted:Array[Vector2i]
 		newCells.erase(cell)
 	return newCells
 
+static var _boardObjectSceneCache:Dictionary[StringName, PackedScene]
 static func createBoardObject(objectName:String) -> Node2D: ## Instantiates a board object from res://object/boardobject/
-	var objectScenePath:String = "res://object/boardobject/%s.tscn"%objectName
-	if not ResourceLoader.exists(objectScenePath):
-		printerr("Board.createBoardObject error: %s not found"%objectScenePath)
-		objectScenePath = "res://object/boardobject/error.tscn"
+	# Since this can be done hundreds a time in a frame, cache the resources loaded
+	var packedScene:PackedScene = _boardObjectSceneCache.get(objectName)
+	if not packedScene:
+		var objectScenePath:String = "res://object/boardobject/%s.tscn"%objectName
+		if not ResourceLoader.exists(objectScenePath):
+			printerr("Board.createBoardObject error: %s not found"%objectScenePath)
+			objectScenePath = "res://object/boardobject/error.tscn"
+		packedScene = load(objectScenePath)
+		_boardObjectSceneCache[objectName] = packedScene
 	
-	var node:Node = (load(objectScenePath) as PackedScene).instantiate()
+	var node:Node = packedScene.instantiate()
 	if node is BoardObject:
 		(node as BoardObject).objectName = objectName
 	if node is Node2D:
@@ -405,7 +411,7 @@ static func createBoardObject(objectName:String) -> Node2D: ## Instantiates a bo
 
 		return node as Node2D
 	
-	printerr("Board.createBoardObject error: %s is not a Node2D"%objectScenePath)
+	printerr("Board.createBoardObject error: %s is not a Node2D"% packedScene.resource_path)
 	node.queue_free()
 	return null
 
