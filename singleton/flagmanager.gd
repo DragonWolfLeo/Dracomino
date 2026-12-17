@@ -67,15 +67,15 @@ var queuedFlags:Array:
 var IS_FLAG_SET_OPERATORS:Array[Dictionary] = [
 	{
 		split = "+",
-		fn = func(a, b): return isFlagSet(a) and isFlagSet(b)
+		fn = func(a, b): return isFlagExpressionSet(a) and isFlagExpressionSet(b)
 	},
 	{
 		split = "/",
-		fn = func(a, b): return isFlagSet(a) or isFlagSet(b)
+		fn = func(a, b): return isFlagExpressionSet(a) or isFlagExpressionSet(b)
 	},
 	{
 		startsWith = "!",
-		fn = func(a:String): return not isFlagSet(a)
+		fn = func(a:String): return not isFlagExpressionSet(a)
 	},
 ]
 var OPERATOR_SYMBOLS:Array[String] = ["=", "+", "/", "!"]
@@ -129,18 +129,20 @@ func clearTempFlag(flag:String):
 		HANDLERS.MAIN.flagHolder.clearFlag(flag, true)
 
 func isFlagSet(flag:String) -> bool:
-	assert(flag == flag.to_lower(), "Checking for flag name that is not lower case: %s"%flag) # Enforce snake case
-	if flag.is_empty(): return false
+	return _isFlagSet_basic(flag)
+
+func isFlagExpressionSet(expression:String) -> bool:
+	if expression.is_empty(): return false
 	
 	# Check if there's operators present and evaluate those instead
 	for opconfig:Dictionary in IS_FLAG_SET_OPERATORS:
-		if opconfig.has("split") and opconfig.split in flag:
-			var arr = flag.split(opconfig.split, true, 1)
+		if opconfig.has("split") and opconfig.split in expression:
+			var arr = expression.split(opconfig.split, true, 1)
 			if opconfig.has("fn"): return (opconfig.fn as Callable).callv(arr)
-		elif opconfig.has("startsWith") and flag.begins_with(opconfig.startsWith):
-			if opconfig.has("fn"): return (opconfig.fn as Callable).call(flag.trim_prefix(opconfig.startsWith))
+		elif opconfig.has("startsWith") and expression.begins_with(opconfig.startsWith):
+			if opconfig.has("fn"): return (opconfig.fn as Callable).call(expression.trim_prefix(opconfig.startsWith))
 
-	return _isFlagSet_basic(flag)
+	return _isFlagSet_basic(expression)
 
 func _isFlagSet_basic(flag:String) -> bool:
 	# Check if flag is set anywhere

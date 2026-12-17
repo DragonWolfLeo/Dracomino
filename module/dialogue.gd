@@ -94,8 +94,8 @@ class DialogueCondition:
 	var notFlag:StringName
 	var isElse:bool = false
 	func isMet() -> bool:
-		if (flag.length() and !FlagManager.isFlagSet(flag)): return false
-		elif (notFlag.length() and FlagManager.isFlagSet(notFlag)): return false
+		if (flag.length() and !FlagManager.isFlagExpressionSet(flag)): return false
+		elif (notFlag.length() and FlagManager.isFlagExpressionSet(notFlag)): return false
 		return true
 
 class DialogueCommand:

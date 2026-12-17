@@ -136,18 +136,21 @@ func clearTempFlag(flag:String):
 	clearFlag(flag, true)
 
 func isFlagSet(flag:String) -> bool:
-	if flag.is_empty(): return false
+	return _isFlagSet_basic(flag)
+
+func isFlagExpressionSet(expression:String) -> bool:
+	if expression.is_empty(): return false
 	# Check if there's operators present and evaluate those instead
 	for opconfig:Dictionary in IS_FLAG_SET_OPERATORS:
-		if opconfig.has("split") and opconfig.split in flag:
-			var arr = flag.split(opconfig.split,true,1)
+		if opconfig.has("split") and opconfig.split in expression:
+			var arr = expression.split(opconfig.split,true,1)
 			if opconfig.has("fn"):
 				return (opconfig.fn as Callable).callv(arr)
-		elif opconfig.has("startsWith") and flag.begins_with(opconfig.startsWith):
+		elif opconfig.has("startsWith") and expression.begins_with(opconfig.startsWith):
 			if opconfig.has("fn"):
-				return (opconfig.fn as Callable).call(flag.trim_prefix(opconfig.startsWith))
+				return (opconfig.fn as Callable).call(expression.trim_prefix(opconfig.startsWith))
 	#
-	return _isFlagSet_basic(flag.to_lower())
+	return _isFlagSet_basic(expression.to_lower())
 
 func _isFlagSet_basic(flag:String):
 	var collections = [stateFlags, tempFlags]

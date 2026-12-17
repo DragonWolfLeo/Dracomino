@@ -57,7 +57,7 @@ var EFFECTS:Dictionary[StringName, Effect] = {
 	tutorial_logic = Effect.new(_loadDialogue.bind("tutorial_logic"))\
 		.setCanTriggerFn(_canLoadNewDialogue),
 	fishing = Effect.new(_setMode.bind("fishing"))\
-		.setCanTriggerFn(combineFunctions.bind(_piecesAreLeft.bind(2), FlagManager.isFlagSet.bind("!mode=fishing"))).setBlockRequestPiece(),
+		.setCanTriggerFn(combineFunctions.bind(_piecesAreLeft.bind(2), FlagManager.isFlagExpressionSet.bind("!mode=fishing"))).setBlockRequestPiece(),
 	welldone = Effect.new(_activateEffect.bind("overlay_welldone", 3, false)).addContext("line_clear"),
 	crystal_trap = Effect.new(_activateEffect.bind("overlay_crystal", 4)),
 	invertcolors_trap = Effect.new(_activateEffect.bind("overlay_invert")),

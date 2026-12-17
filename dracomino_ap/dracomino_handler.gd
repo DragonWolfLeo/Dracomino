@@ -876,7 +876,7 @@ class EventTriggerContext:
 	func activate() -> void:
 		if isTriggered:
 			return
-		if trigger.condition and not FlagManager.isFlagSet(trigger.condition):
+		if trigger.condition and not FlagManager.isFlagExpressionSet(trigger.condition):
 			return
 		var fx:EffectHandler.Effect = trigger.effect
 		if fx.canTriggerFn.call():

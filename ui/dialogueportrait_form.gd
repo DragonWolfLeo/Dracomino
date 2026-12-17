@@ -72,12 +72,12 @@ func isEligible() -> bool:
 func meetsCondition() -> bool:
 	var result:bool = true
 	if disableCondition:
-		result = !FlagManager.isFlagSet(disableCondition)
+		result = !FlagManager.isFlagExpressionSet(disableCondition)
 		if not result:
 			return result
 
 	if enableCondition:
-		result = FlagManager.isFlagSet(enableCondition)
+		result = FlagManager.isFlagExpressionSet(enableCondition)
 	return result
 
 ### Events
