@@ -1,3 +1,6 @@
+Version 0.3.7 (dev-beta)
+ - Reworked game flags and object loading. Game load speed has improved.
+
 Version 0.3.6 (2026 December 10)
  - Add in-game log viewer
  - Rework console. You should see improved performance, less visual weirdness, and the ability to select and copy text on desktop
