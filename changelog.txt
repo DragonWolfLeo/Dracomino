@@ -1,5 +1,6 @@
 Version 0.3.7 (dev-beta)
  - Reworked game flags and object loading. Game load speed has improved.
+ - Fix other Dracomino players' item names not showing when offline.
 
 Version 0.3.6 (2026 December 10)
  - Add in-game log viewer

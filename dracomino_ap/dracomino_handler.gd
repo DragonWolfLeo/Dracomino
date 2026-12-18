@@ -329,8 +329,8 @@ class SeedState:
 	static func getItemName(stateItem:StateItem) -> StringName: ## Get an item name from local cache, or get it from AP's cache while registering it
 		var game:StringName = getGameName(stateItem.receiver_id)
 		if game == &"Dracomino":
-			var data:CONSTANTS.ItemData = stateItem.data
-			if data:
+			var data:CONSTANTS.ItemData = CONSTANTS.ITEMS.get(stateItem.id)
+			if data is CONSTANTS.ItemData:
 				return data.prettyName
 		if not gameItemNames.has(game):
 			gameItemNames[game] = {}
