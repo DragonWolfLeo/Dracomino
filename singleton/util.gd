@@ -137,7 +137,7 @@ static func makeEnergyLinkTransaction(energyBankBalance:Variant) -> void:
 	FlagManager.HANDLERS.WORLD.clearFlag("energy_cost")
 	if not(energyBankBalance is float or energyBankBalance is int):
 		return
-	FlagManager.setFlag("last_known_energy_bank_balance", energyBankBalance)
+	FlagManager.setIntFlag("last_known_energy_bank_balance", int(energyBankBalance))
 	SignalBus.getSignal("display_energy").emit()
 	SignalBus.getSignal("display_mana").emit()
 	if not _bufferedTransactionFns.size():
@@ -197,7 +197,7 @@ static func makeEnergyLinkTransaction(energyBankBalance:Variant) -> void:
 		# We'll call that a success. I don't think we need the reply for this(?) But maybe it will be good if we want to guarantee an accurate bank balance
 		print.call_deferred("Energy transaction succeeded: spent %s energy, predicted bank balance %s"%[energyCost, energyBankBalance-energyCost])
 	
-	FlagManager.setFlag("last_known_energy_bank_balance", energyBankBalance-energyCost)
+	FlagManager.setIntFlag("last_known_energy_bank_balance", int(energyBankBalance-energyCost))
 	
 	if manaCost > 0:
 		SignalBus.getSignal("display_mana_cost").emit.call_deferred()

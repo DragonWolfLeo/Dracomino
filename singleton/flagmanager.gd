@@ -124,6 +124,21 @@ func setFlag(flag:String, value:Variant = 1) -> void:
 	if HANDLERS.MAIN.flagHolder != null:
 		HANDLERS.MAIN.flagHolder.setFlag(flag, value)
 
+## Set a bool flag on the main FlagHolder
+func setBoolFlag(flag:String, value:bool = true) -> void:
+	if HANDLERS.MAIN.flagHolder != null:
+		HANDLERS.MAIN.flagHolder.setBoolFlag(flag, value)
+
+## Set an int flag on the main FlagHolder
+func setIntFlag(flag:String, value:int = 1) -> void:
+	if HANDLERS.MAIN.flagHolder != null:
+		HANDLERS.MAIN.flagHolder.setIntFlag(flag, value)
+
+## Set a string flag on the main FlagHolder
+func setStringFlag(flag:String, value:String = "") -> void:
+	if HANDLERS.MAIN.flagHolder != null:
+		HANDLERS.MAIN.flagHolder.setStringFlag(flag, value)
+
 ## Set an internal flag on the main FlagHolder
 func setInternalFlag(flag:String) -> void:
 	if HANDLERS.MAIN.flagHolder != null:

@@ -51,4 +51,4 @@ func _on_resized() -> void:
 	)
 	zoom = Vector2(scaleMultiplier, scaleMultiplier)
 	if flagHolder:
-		flagHolder.setFlag("current_zoom", roundi(scaleMultiplier))
+		flagHolder.setIntFlag("current_zoom", roundi(scaleMultiplier))

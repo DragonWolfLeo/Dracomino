@@ -21,7 +21,7 @@ var goal:int = -1:
 		goal = value
 		goal_updated.emit(goal)
 		if seedFlagHolder:
-			seedFlagHolder.setFlag("goal", value)
+			seedFlagHolder.setIntFlag("goal", value)
 var slotContextHash:int:
 	set(value):
 		if slotContextHash == value:
@@ -1179,7 +1179,7 @@ func sendEnergy(amount:int = 0):
 
 func upgradeFeatures(generatedVersion:String = "0.0.0"): ## Add new features to old games
 	# Make vertical shove always active
-	seedFlagHolder.setFlag("vertical_shove")
+	seedFlagHolder.setBoolFlag("vertical_shove")
 	#
 	var upgradeResult:Dictionary = {
 		retrofitted = [],
@@ -1200,8 +1200,8 @@ func upgradeFeatures(generatedVersion:String = "0.0.0"): ## Add new features to 
 					upgradeResult.retrofitted.append(item.prettyName)
 		
 		# Set legacy settings
-		seedFlagHolder.setFlag("legacy_piece_colors")
-		seedFlagHolder.setFlag("legacy_orientations")
+		seedFlagHolder.setBoolFlag("legacy_piece_colors")
+		seedFlagHolder.setBoolFlag("legacy_orientations")
 
 	if upgradeResult.retrofitted.size():
 		# TODO: This is an important message and probably should be forced to last longer
@@ -1303,7 +1303,7 @@ func giveItem(item:StateItem):
 	if item.data:
 		# Make tutorial selectable when just connecting
 		if isJustConnected and item.data.tags.get("tutorial"):
-			seedFlagHolder.setFlag(item.data.internalName)
+			seedFlagHolder.setBoolFlag(item.data.internalName)
 		match item.data.type:
 			# Detect shape streaks
 			"shape":
@@ -1401,12 +1401,12 @@ func loadSlotData(slotData:Dictionary) -> void: ## Load variables from slot data
 		).emit()
 	# Set energy link
 	if slotData.get("energy_link", true):
-		FlagManager.setFlag("energy_link")
+		FlagManager.setBoolFlag("energy_link")
 	else:
 		FlagManager.clearFlag("energy_link")
 	# Set trap link
 	if slotData.get("trap_link"):
-		FlagManager.setFlag("trap_link")
+		FlagManager.setBoolFlag("trap_link")
 	elif slotData.get("trap_link") == false:
 		FlagManager.clearFlag("trap_link")
 	else:
@@ -1417,16 +1417,16 @@ func loadSlotData(slotData:Dictionary) -> void: ## Load variables from slot data
 		for id in itemCounts.keys():
 			var item:CONSTANTS.ItemData = CONSTANTS.ITEMS.get(int(id))
 			if item:
-				seedFlagHolder.setFlag("existing_"+item.internalName, int(itemCounts[id]))
+				seedFlagHolder.setIntFlag("existing_"+item.internalName, int(itemCounts[id]))
 	else:
 		# Older gens are unaware of item counts, so assume the abilities
 		for abilityname in ["rotate_clockwise", "rotate_counterclockwise", "gravity", "soft_drop", "hard_drop"]:
-			seedFlagHolder.setFlag("existing_"+abilityname)
+			seedFlagHolder.setIntFlag("existing_"+abilityname)
 			
 	# Set randomize orientations
 	var randomizeOrientations = slotData.get("randomize_orientations", false)
 	if randomizeOrientations:
-		seedFlagHolder.setFlag("randomize_orientations")
+		seedFlagHolder.setBoolFlag("randomize_orientations")
 	else:
 		seedFlagHolder.clearFlag("randomize_orientations")
 	

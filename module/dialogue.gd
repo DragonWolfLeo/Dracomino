@@ -153,7 +153,7 @@ class NavTagCommand:
 # === Virtuals ===
 func _init() -> void:
 	flagHolder = FlagHolder.new(FlagHolder.PRIORITY.DIALOGUE)
-	flagHolder.setFlag("dialogue_active")
+	flagHolder.setBoolFlag("dialogue_active")
 	add_child(flagHolder)
 
 # Static Variables

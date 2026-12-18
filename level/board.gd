@@ -51,7 +51,7 @@ var isGameOver:bool = false:
 		isGameOver = value
 		if flagHolder:
 			if value:
-				flagHolder.setFlag("gameover")
+				flagHolder.setBoolFlag("gameover")
 			else:
 				flagHolder.clearFlag("gameover")
 var sendDeathOnRestart:bool = false
@@ -551,7 +551,7 @@ func requestPiece(allowMultiplePieces:bool = false):
 		isGameOver # Obviously don't make pieces when game over'd
 		or activePieces.size() > MAX_PIECES # No making pieces when the max is reached
 		or (countNonlockedPieces() and not allowMultiplePieces) # No making multiple pieces if disallowed
-		or FlagManager.getFlagValue("mode") != "puzzle" # No making pieces when blocked, usually by fishing
+		or FlagManager.getStringFlagValue("mode") != "puzzle" # No making pieces when blocked, usually by fishing
 	):
 		return
 	if effectHandler.hasValidBufferedEvent():
