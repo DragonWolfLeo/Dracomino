@@ -38,6 +38,7 @@ func _ready():
 	const DESC := {
 		SETFLAG = "flag value(optional)",
 		COUNT = "flag key(non-number or literal \"threshold\"; optional) amount(number)=1 add(literal \"add\"; optional)",
+		THRESHOLD = "flag threshold(number)=1",
 		LOADDIALOGUE = "file state(optional) response(optional)",
 	}
 	# Debug
@@ -58,18 +59,22 @@ func _ready():
 	addCommand("SETFLAG", FlagManager.HANDLERS.WORLD.setFlag, true).setArgHint(DESC.SETFLAG)
 	addCommand("CLEARFLAG", FlagManager.HANDLERS.WORLD.clearFlag, true).setArgHint("flag")
 	addCommand("COUNT", FlagManager.HANDLERS.WORLD.count, true).setArgHint(DESC.COUNT)
+	addCommand("THRESHOLD", FlagManager.HANDLERS.WORLD.setCountThreshold, true).setArgHint(DESC.THRESHOLD)
 	# Main flag setting
 	addCommand("SETMAINFLAG", FlagManager.HANDLERS.MAIN.setFlag, true).setArgHint(DESC.SETFLAG)
 	addCommand("CLEARMAINFLAG", FlagManager.HANDLERS.MAIN.clearFlag, true).setArgHint("flag")
 	addCommand("MAINCOUNT", FlagManager.HANDLERS.MAIN.count, true).setArgHint(DESC.COUNT)
+	addCommand("MAINTHRESHOLD", FlagManager.HANDLERS.MAIN.setCountThreshold, true).setArgHint(DESC.THRESHOLD)
 	# Level flag setting
 	addCommand("SETLEVELFLAG", FlagManager.HANDLERS.LEVEL.setFlag, true).setArgHint(DESC.SETFLAG)
 	addCommand("CLEARLEVELFLAG", FlagManager.HANDLERS.LEVEL.clearFlag, true).setArgHint("flag")
 	addCommand("LEVELCOUNT", FlagManager.HANDLERS.LEVEL.count, true).setArgHint(DESC.COUNT)
+	addCommand("LEVELTHRESHOLD", FlagManager.HANDLERS.LEVEL.setCountThreshold, true).setArgHint(DESC.THRESHOLD)
 	# Seed flag setting
 	addCommand("SETSEEDFLAG", FlagManager.HANDLERS.SEED.setFlag, true).setArgHint(DESC.SETFLAG)
 	addCommand("CLEARSEEDFLAG", FlagManager.HANDLERS.SEED.clearFlag, true).setArgHint("flag")
 	addCommand("SEEDCOUNT", FlagManager.HANDLERS.SEED.count, true).setArgHint(DESC.COUNT)
+	addCommand("SEEDTHRESHOLD", FlagManager.HANDLERS.SEED.setCountThreshold, true).setArgHint(DESC.THRESHOLD)
 	# World flag setting
 	addCommand("SETWORLDFLAG", FlagManager.HANDLERS.WORLD.setFlag, true).setArgHint(DESC.SETFLAG).setDeprecated()
 	addCommand("CLEARWORLDFLAG", FlagManager.HANDLERS.WORLD.clearFlag, true).setArgHint("flag").setDeprecated()

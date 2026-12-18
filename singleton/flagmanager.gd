@@ -40,6 +40,11 @@ class SpecialFlagHolderHandler:
 		if flagHolder != null:
 			flagHolder.count_command(countSetId, key, weight, add)
 
+	## Set count threshold on the handler's FlagHolder if one is assigned, otherwise nothing happens.
+	func setCountThreshold(countSetId:String, weight:Variant = null) -> void:
+		if flagHolder != null:
+			flagHolder.setCountThreshold_command(countSetId, weight)
+
 var HANDLERS:Dictionary[StringName, SpecialFlagHolderHandler] = {
 	MAIN = SpecialFlagHolderHandler.new(),
 	WORLD = SpecialFlagHolderHandler.new(),
@@ -226,6 +231,11 @@ func getTotalCountAmount(flag:StringName) -> int:
 func count(countSetId:StringName, key:StringName = "", weight:int = 1, add := false) -> void:
 	if HANDLERS.MAIN.flagHolder != null:
 		HANDLERS.MAIN.flagHolder.count(countSetId, key, weight, add)
+
+## Set count threshold on the main FlagHolder
+func setCountThreshold(countSetId:StringName, weight:int = 1) -> void:
+	if HANDLERS.MAIN.flagHolder != null:
+		HANDLERS.MAIN.flagHolder.setCountThreshold(countSetId, weight)
 
 # === Events ===
 var _flagWasSet:Dictionary[StringName, bool]

@@ -421,6 +421,29 @@ func count(countSetId:StringName, key:StringName = "", weight:int = 1, add := fa
 		stateflag_set.emit(countSetId)
 	elif wasSet and not isSetNow:
 		stateflag_cleared.emit(countSetId)
+
+## Version of `setCountThreshold` that is used by command manager
+func setCountThreshold_command(countSetId:String, weight:Variant = null) -> void:
+	# Accept single string with space
+	if weight == null and " " in countSetId:
+		var arr = countSetId.split(" ", false, 2)
+		countSetId = arr[0]
+		arr.resize(2)
+		if (!arr[1]) or (arr[1] as String).is_valid_int():
+			weight = arr[1] as int if arr[1] else 1
+		else:
+			printerr("Error! Weight must be a number for command: threshold {countSetId} {weight}".format({
+				countSetId = countSetId,
+				weight = arr[1],
+			}))
+			return
+	# Defaults
+	if weight == null: weight = 1 as int
+	setCountThreshold(countSetId, weight)
+
+## Set a threshold on a count state flag
+func setCountThreshold(countSetId:StringName, weight:int = 1) -> void:
+	count(countSetId, &"threshold", weight)
 		
 func _set_counted_flag(countSetId:StringName, key:String) -> void:
 	var countedFlag:StringName = "counted_"+countSetId+"_"+key
