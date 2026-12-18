@@ -21,7 +21,7 @@ func clearHistory():
 	for stackedDialogue in dialogueStash:
 		stackedDialogue.dialogue.queue_free()
 	dialogueStash.clear()
-	FlagManager.clearTempFlag("yielded")
+	FlagManager.clearInternalFlag("yielded")
 	
 func initDialogue():
 	if dialogue:
@@ -48,14 +48,14 @@ func setYieldWaypoint():
 	if yieldWaypointResourcePath.length() and dialogueStash.size():
 		# This would resume
 		dialogue.end()
-		FlagManager.clearTempFlag("yielded")
+		FlagManager.clearInternalFlag("yielded")
 	else:
 		# Set the waypoint!
 		yieldWaypointResourcePath = dialogue.resourcePath
 		
 func yieldDialogue():
 	if yieldWaypointResourcePath.length():
-		FlagManager.setTempFlag("yielded")
+		FlagManager.setInternalFlag("yielded")
 		loadDialogue(yieldWaypointResourcePath, "", "", true)
 	
 func showNotification(string:String = ""):

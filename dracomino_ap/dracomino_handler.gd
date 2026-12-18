@@ -1003,7 +1003,7 @@ func addToSaveData(data:Dictionary = {}) -> Dictionary: ## Record state to dicti
 		data["collectedItems"].append(si.toDictionary())
 	data["missingLocations"] = DracominoUtil.setToArray(missingLocations)
 	data["checkedLocations"] = DracominoUtil.setToArray(checkedLocations)
-	data["stateFlags"] = worldFlagHolder.stateFlags.duplicate()
+	data["stateFlags"] = worldFlagHolder.export()
 	if campaign:
 		campaign.addToSaveData(data)
 	return data
@@ -1041,7 +1041,7 @@ func loadFromSaveData(data:Dictionary) -> bool: ## Load saved state from json di
 	if data.get("checkedLocations") is Array:
 		checkedLocations.merge(DracominoUtil.arrayToIntSet(data["checkedLocations"]))
 	if data.get("stateFlags") is Dictionary:
-		worldFlagHolder.stateFlags = data["stateFlags"]
+		worldFlagHolder.import(data["stateFlags"])
 	# Resync if connected already
 	if Archipelago.conn and not isForceDisconnecting:
 		syncLocationsWithConnection(Archipelago.conn)
