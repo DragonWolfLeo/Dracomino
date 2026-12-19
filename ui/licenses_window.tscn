@@ -1,10 +1,11 @@
-[gd_scene load_steps=13 format=3 uid="uid://ci1kq3lt4srtq"]
+[gd_scene load_steps=14 format=3 uid="uid://ci1kq3lt4srtq"]
 
 [ext_resource type="Script" uid="uid://wkvxyyjs0jjo" path="res://ui/infowindow.gd" id="1_o1bfe"]
 [ext_resource type="Script" uid="uid://d08h8hf8dnrec" path="res://ui/textresourcelabel.gd" id="2_rqxi2"]
 [ext_resource type="Script" uid="uid://bnajk12b55sws" path="res://addons/plain_text_resource/plain_text_resource.gd" id="3_vnrme"]
 [ext_resource type="Resource" uid="uid://ctikgkiwg82fo" path="res://LICENSE.txt" id="4_ojv7x"]
 [ext_resource type="Resource" uid="uid://bx0k2hccarepn" path="res://licenses/GodotEngine-LICENSE.txt" id="5_rqxi2"]
+[ext_resource type="Resource" uid="uid://65xaavoxn53k" path="res://licenses/GodotEngine-COPYRIGHT.txt" id="6_jny2d"]
 [ext_resource type="Resource" uid="uid://cphddyn6ikfo5" path="res://licenses/GodotAP-LICENSE.txt" id="6_vnrme"]
 [ext_resource type="Resource" uid="uid://6vivgyfmfv6i" path="res://licenses/Chakra_Petch-OFL.txt" id="7_iax78"]
 [ext_resource type="Resource" uid="uid://cyys0gmordfep" path="res://licenses/Cousine-LICENSE.txt" id="8_jny2d"]
@@ -78,13 +79,13 @@ process_mode = 4
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-text = "Will automatically display text resources: [Godot Engine]"
+text = "Will automatically display text resources: [1. MIT License, 2. Copyright]"
 autowrap_mode = 2
 script = ExtResource("2_rqxi2")
 textResources = Dictionary[String, ExtResource("3_vnrme")]({
-"Godot Engine": ExtResource("5_rqxi2")
+"1. MIT License": ExtResource("5_rqxi2"),
+"2. Copyright": ExtResource("6_jny2d")
 })
-showTitles = false
 
 [node name="GodotAP" type="MarginContainer" parent="Panel/TabContainer"]
 visible = false

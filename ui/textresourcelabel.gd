@@ -20,13 +20,19 @@ var SCROLL_SPEED:float = 6.0
 
 func _renderText() -> void:
 	var textArr:Array[String] = []
+	var regex:RegEx = RegEx.create_from_string("^[0-9]+\\.\\s*") # Looks for titles starting with number and period used to force order
 	if textResources:
 		for title:String in textResources.keys():
 			var res:PlainTextResource = textResources[title]
 			if res:
 				var entry:String = ""
 				if showTitles:
-					entry = title + "\n\n"
+					var displaytitle:String = title
+					var rm:RegExMatch = regex.search(title)
+					if rm and rm.strings.size():
+						# Remove number
+						displaytitle = title.substr(rm.strings[0].length())
+					entry = displaytitle + "\n\n"
 				entry += res.text.replace("\r","")
 				textArr.append(entry)
 	text = "\n---\n\n".join(textArr)
