@@ -1,4 +1,5 @@
 Version 0.3.7 (dev-beta)
+ - Quitting game returns to title screen.
  - Reworked game flags and object loading. Game load speed has improved.
  - Fix other Dracomino players' item names not showing when offline.
 
