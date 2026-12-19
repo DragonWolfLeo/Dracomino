@@ -97,6 +97,9 @@ func _setUpSingletonSignals() -> void: # Set up signals to singleton objects
 		# Update viewport size
 		SignalBus.getSignal("setting_changed", "auto_scaleUI").connect(_on_gameViewport_size_changed)
 		gameViewport.size_changed.connect(_on_gameViewport_size_changed)
+
+	# Archipelago
+	Archipelago.creds_updated.connect((Archipelago.config as DracominoConfigManager).update_credentials)
 	
 
 func _on_gameViewport_size_changed() -> void:
