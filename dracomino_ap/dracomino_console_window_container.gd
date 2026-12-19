@@ -40,3 +40,7 @@ func _on_give_focus_to_client():
 		return
 	var validFocus:Control = find_next_valid_focus()
 	if validFocus: validFocus.grab_focus()
+
+func close() -> void:
+	# Prevent default behavior of closing window and disconnect from Archipelago
+	Archipelago.ap_disconnect()

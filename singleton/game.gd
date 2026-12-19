@@ -170,8 +170,7 @@ func waitIfNotLoaded() -> void:
 	if !isLoaded:
 		await game_loaded
 
-func loadTitle() -> void: ## Return to title screen # TODO: This doesn't work correctly!
-	Archipelago.force_disconnect()
+func loadTitle() -> void: ## Return to title screen
 	var packedScene = load("res://mode/titlescreen.tscn")
 	changeMode(packedScene)
 
