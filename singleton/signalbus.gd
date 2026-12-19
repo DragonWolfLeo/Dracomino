@@ -27,8 +27,8 @@ class SignalDistributor:
 
 # === Functions ===
 ## Split a signal that emits a value into a distributor that can make individual signals for specific values
-func registerSignalDistributor(masterSignal:Signal, key:Variant) -> void:
-	if SIGNALS.get(key):
+func registerSignalDistributor(masterSignal:Signal, key:Variant, overwrite:bool = false) -> void:
+	if not overwrite and SIGNALS.get(key):
 		printerr("SignalBus.registerSignalDistributor: Already have key "+key)
 		return
 	
