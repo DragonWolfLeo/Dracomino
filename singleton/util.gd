@@ -1,4 +1,4 @@
-class_name DracominoUtil # TODO: Rename to Util when cleaning up GodotAP
+class_name DracominoUtil
 extends Node
 
 # === Helpers ===

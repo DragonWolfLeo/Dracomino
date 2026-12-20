@@ -1,13 +1,12 @@
-@tool
-extends "res://godot_ap/ui/console/rich_text_console.gd"
+@tool extends RichTextConsole
 
 var SCROLL_SPEED:float = 6.0
 var scrollStrength:float = 0.0
 var scrollbar:VScrollBar
 
 func _ready() -> void:
-	if Engine.is_editor_hint(): return
 	super()
+	if Engine.is_editor_hint(): return
 	if scroll_cont:
 		scrollbar = scroll_cont.get_v_scroll_bar()
 	visibility_changed.connect(_on_visibility_changed)

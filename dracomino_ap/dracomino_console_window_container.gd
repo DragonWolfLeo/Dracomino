@@ -1,14 +1,14 @@
-extends ConsoleWindowContainer
+@tool extends ConsoleWindowContainer
 
 @onready var focusExit = $Bounds/FocusExit
 @onready var focusEntrance = $Tabs
 
 func _ready() -> void:
+	if Engine.is_editor_hint(): return
+
 	refresh_hidden()
 	# typing_bar.grab_focus()
-	get_window().gui_embed_subwindows = true
-
-	if Engine.is_editor_hint(): return
+	# get_window().gui_embed_subwindows = true
 
 	var right_bar_ws: Array[float] = []
 	var register_bar_w: Callable = func(n):

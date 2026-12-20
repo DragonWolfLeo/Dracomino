@@ -1,5 +1,4 @@
-# @tool
-class_name StringBar extends Control
+@tool class_name StringBar extends Control
 
 signal clicked(index: int)
 

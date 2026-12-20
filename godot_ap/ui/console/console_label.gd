@@ -1,5 +1,4 @@
-# @tool
-class_name ConsoleLabel extends Label
+@tool class_name ConsoleLabel extends Label
 
 static var _scene: PackedScene = null:
 	get():

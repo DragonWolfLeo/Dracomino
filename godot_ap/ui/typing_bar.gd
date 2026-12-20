@@ -1,5 +1,4 @@
-# @tool
-class_name TypingBar extends LineEdit
+@tool class_name TypingBar extends LineEdit
 
 @export var clear_text_on_send := true
 @export var store_history := true
