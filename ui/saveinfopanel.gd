@@ -147,9 +147,7 @@ func _on_Button_Delete_pressed() -> void:
 	deleteConfirmationWindow.dialog_text = "Are you sure you want to delete file \"%s\"?"%saveSlotName
 	deleteConfirmationWindow.ok_button_text = "Yes, delete it!"
 	deleteConfirmationWindow.max_size = DracominoUtil.getMaxSubwindowSize()
-	deleteConfirmationWindow.exclusive = true
-	add_child(deleteConfirmationWindow)
-	deleteConfirmationWindow.popup_centered()
+	deleteConfirmationWindow.popup_exclusive_centered(self)
 	deleteConfirmationWindow.get_cancel_button().grab_focus()
 	deleteConfirmationWindow.visibility_changed.connect(deleteConfirmationWindow.queue_free)
 	deleteConfirmationWindow.confirmed.connect(UserData.deleteDracominoDataFile.bind(fileNum))
