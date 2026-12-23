@@ -37,6 +37,7 @@ func changeMode(packedScene:PackedScene):
 		add_child(mode)
 	else:
 		gameViewport.add_child(mode)
+	get_tree().paused = false
 
 func _ready():
 	_setUpSingletonSignals.call_deferred()
