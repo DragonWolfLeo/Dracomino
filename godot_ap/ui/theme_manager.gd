@@ -4,6 +4,7 @@ signal update_theme(new_theme: Theme)
 
 @export var themes: Array[ThemeBox]
 @export var default_theme: ThemeBox
+@export var allow_setting_window_theme: bool = true
 
 func _ready():
 	for themebox in themes:
@@ -20,7 +21,8 @@ func set_console_theme(path: String) -> void:
 	if not theme_res: return
 	if Archipelago.output_console:
 		Archipelago.output_console.theme = theme_res
-	get_window().theme = theme_res
+	if allow_setting_window_theme:
+		get_window().theme = theme_res
 	Archipelago.config.window_theme_path = path
 	update_theme.emit(theme_res)
 
