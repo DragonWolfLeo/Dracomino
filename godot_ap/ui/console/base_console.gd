@@ -86,6 +86,8 @@ class ConsoleWriter:
 	func append_text(text: String) -> ConsoleWriter:
 		if last_label:
 			last_label.text += text
+			if target is ConsoleHFlow:
+				target.last_text += text
 			return self
 		return add_text(text)
 		
