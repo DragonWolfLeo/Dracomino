@@ -47,6 +47,9 @@ func _ready() -> void:
 		var tween2:Tween = create_tween()
 		tween2.tween_callback(makeWebNoticePopup).set_delay(AUTO_UPDATE_NEWS_POPUP_TIME)
 
+	if Config.isWeb and JavaScriptBridge.pwa_needs_update():
+		makePWAUpdatePopup()
+
 func _gui_input(event: InputEvent) -> void:
 	if (
 		event.is_action_pressed("ui_accept") 
@@ -88,6 +91,14 @@ func checkIsNewVersion() -> void:
 func makeWebNoticePopup() -> void:
 	var _window:Window = MOBILE_WEB_NOTICE_WINDOW_SCENE.instantiate() as Window
 	_window.popup_exclusive_centered(self)
+
+func makePWAUpdatePopup() -> void:
+	var _popup:ConfirmationDialog = ConfirmationDialog.new()
+	_popup.dialog_text = "An update is available. Update now?"
+	_popup.confirmed.connect(JavaScriptBridge.pwa_update)
+	_popup.popup_exclusive_centered(self)
+	_popup.close_requested.connect(_popup.queue_free)
+	_popup.visibility_changed.connect(_popup.queue_free)
 
 func showLogViewer() -> void:
 	var logviewer:AcceptDialog = (load("res://ui/logviewer.tscn") as PackedScene).instantiate()
