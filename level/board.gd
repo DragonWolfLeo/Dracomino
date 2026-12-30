@@ -1288,6 +1288,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Mouse press
 	if event is InputEventMouseButton:
 		if event.pressed and Config.getSetting("mouseControls", false):
+			requestPiece.call_deferred()
 			match event.button_index:
 				MOUSE_BUTTON_LEFT:
 					touchState.press_mouse()
