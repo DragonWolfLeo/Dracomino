@@ -84,10 +84,10 @@ func loadConfig():
 func saveConfig():
 	UserData.saveDataToFile(export(), CONFIGPATH)
 
-func exportVersion() -> Dictionary:
+func exportVersion(_versionCompatible:String = versionCompatible) -> Dictionary:
 	return {
 		versionNum = versionNum,
-		versionCompatible = versionCompatible,
+		versionCompatible = _versionCompatible,
 	}
 
 func export() -> Dictionary:
