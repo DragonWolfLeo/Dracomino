@@ -433,8 +433,6 @@ func _ready():
 	# Set up sync timer
 	syncTimer = ActivityTimer.new(); add_child(syncTimer)
 	syncTimer.pausable = true
-	#
-	game_started.emit.call_deferred()
 	
 	Archipelago.connected.connect(_on_connected)
 	SignalBus.getSignal("restartGame").connect(resetGame)
