@@ -1,7 +1,8 @@
-Version 0.3.7 (dev-beta)
+Version 0.3.7 (2026 December 30)
  - Quitting game returns to title screen.
  - Reworked game flags and object loading. Game load speed has improved.
  - Fix other Dracomino players' item names not showing when offline.
+ - Fix bug that caused some pieces to be missing.
 
 Version 0.3.6 (2026 December 10)
  - Add in-game log viewer
