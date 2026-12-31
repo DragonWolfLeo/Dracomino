@@ -149,7 +149,7 @@ static var MODIFIERS:Dictionary[StringName, Modifier] = {
 }
 
 static func _canUseGravityEnchantment(_piece:Piece) -> bool:
-	return FlagManager.isFlagSet("gravity") and FlagManager.isFlagSet("soft_drop/hard_drop")
+	return FlagManager.isFlagSet("gravity") and (FlagManager.isFlagSet("soft_drop") or FlagManager.isFlagSet("hard_drop"))
 
 static func _canRotate(_piece:Piece) -> bool:
 	return FlagManager.isFlagSet("rotate") and _piece.canRotate

@@ -77,6 +77,9 @@ metadata/_tab_index = 1
 visible = false
 layout_mode = 2
 
+[node name="MarginContainer" parent="Tabs/Settings/Margin/Tabs/Client" index="0"]
+allow_setting_window_theme = false
+
 [node name="DarkTheme" parent="Tabs/Settings/Margin/Tabs/Client/MarginContainer/Row/Col1" index="0"]
 button_group = SubResource("ButtonGroup_euklm")
 

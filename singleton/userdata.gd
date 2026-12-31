@@ -14,6 +14,10 @@ var saveIndexSaver:DracominoUtil.LazyCaller = DracominoUtil.LazyCaller.Make(self
 class DATATYPE:
 	const DRACOMINO_DATA:String = "dracominodata"
 
+static var VERSION_COMPATIBLE_BY_DATATYPE: Dictionary[String, String] = {
+	DATATYPE.DRACOMINO_DATA: "0.3.7", # Because itemCopy is removed
+}
+
 # === Virtuals ===
 func _ready():
 	SignalBus.registerSignalDistributor(saveInfo_updated, "saveInfo_updated")
@@ -52,7 +56,7 @@ func deleteFile(path:String) -> Error: ## Delete a file
 func initFileData(data:Dictionary, dataType:String) -> void: ## Add data type and version
 	data["dataType"] = dataType
 	data["timestamp"] = Time.get_unix_time_from_system()
-	data.merge(Config.exportVersion(), true)
+	data.merge(Config.exportVersion(VERSION_COMPATIBLE_BY_DATATYPE.get(dataType, Config.versionCompatible)), true)
 
 # --- Dracomino saving functions ---
 func saveDracominoDataToFile(data:Dictionary, fileNum:int, printErrorFn:Callable = _noop) -> Error:

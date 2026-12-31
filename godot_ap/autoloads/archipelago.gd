@@ -548,11 +548,21 @@ func _poll() -> void:
 				WebSocketPeer.STATE_CLOSED: # Start a new connection
 					var err: Error = _socket.connect_to_url(get_url())
 					if err:
-						AP.log("Connection to '%s' failed! Retrying (%d)" % \
-								[get_url(), _connect_attempts])
-						_wss = not _wss
-						if _wss:
-							_connect_attempts += 1
+						if _connect_attempts >= 50:
+							status = APStatus.DISCONNECTING
+							AP.log("Connection to '%s' failed too much! Giving up!" % get_url())
+							if output_console and _connecting_part:
+								_connecting_part.text = "Connection Failed!"
+								_connecting_part.tooltip_text += "\nFailed connecting too many " + \
+										"times. Check your connection details, " + \
+										"or '/reconnect' to try again."
+								_connecting_part = null
+						else:
+							AP.log("Connection to '%s' failed! Retrying (%d)" % \
+									[get_url(), _connect_attempts])
+							_wss = not _wss
+							if _wss:
+								_connect_attempts += 1
 					elif output_console and not _connecting_part:
 						_connecting_part = output_console.writer.add_text("Connecting...",
 										"%s:%s %s" % [creds.ip, creds.port, creds.slot],
@@ -776,22 +786,25 @@ func _handle_command(json: Dictionary) -> void:
 			
 		"Bounced":
 			conn.bounce.emit(json)
-			var tags: Array = json.get("tags", [])
-			if tags.has(get_deathlink_tag()):
-				var tstamp: float = json["data"].get("time", 0.0)
-				if absf(tstamp - last_sent_deathlink_time) < 0.5:
-					return # Skip deaths from self
-				var source: String = json["data"].get("source", "")
-				var cause: String = json["data"].get("cause", "")
-				conn.deathlink.emit(source, cause, json)
-			if tags.has(get_traplink_tag()):
-				var tstamp: float = json["data"].get("time", 0.0)
-				if absf(tstamp - last_sent_traplink_time) < 0.5:
-					return # Skip traps from self
-				var source: String = json["data"].get("source", "")
-				var trap_name: String = json["data"].get("trap_name", "")
-				trap_name = TRAP_LINK_ALIASES.get(trap_name, trap_name)
-				conn.traplink.emit(source, trap_name, json)
+			var tags: Variant = json.get("tags", [])
+			if tags is Array:
+				if tags.has(get_deathlink_tag()):
+					var tstamp: Variant = json["data"].get("time", 0.0)
+					if tstamp is float or tstamp is int:
+						if absf(float(tstamp) - last_sent_deathlink_time) < 0.5:
+							return # Skip deaths from self
+					var source: String = json["data"]["source"] if json["data"].get("source") is String else ""
+					var cause: String = json["data"]["cause"] if json["data"].get("cause") is String else ""
+					conn.deathlink.emit(source, cause, json)
+				if tags.has(get_traplink_tag()):
+					var tstamp: Variant = json["data"].get("time", 0.0)
+					if tstamp is float or tstamp is int:
+						if absf(float(tstamp) - last_sent_traplink_time) < 0.5:
+							return # Skip traps from self
+					var source: String = json["data"]["source"] if json["data"].get("source") is String else ""
+					var trap_name: String = json["data"]["trap_name"] if json["data"].get("trap_name") is String else ""
+					trap_name = TRAP_LINK_ALIASES.get(trap_name, trap_name)
+					conn.traplink.emit(source, trap_name, json)
 				
 		"LocationInfo":
 			conn._on_locinfo(json)

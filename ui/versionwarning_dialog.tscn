@@ -1,10 +1,15 @@
-[gd_scene format=3 uid="uid://dpa46vdf5scsd"]
+[gd_scene load_steps=2 format=3 uid="uid://dpa46vdf5scsd"]
+
+[ext_resource type="Script" uid="uid://brgywe8bokw24" path="res://ui/versionwarning_dialog.gd" id="1_dl6fw"]
 
 [node name="VersionWarningDialog" type="AcceptDialog"]
 auto_translate_mode = 1
 title = "Warning!"
 position = Vector2i(0, 36)
-size = Vector2i(200, 100)
+size = Vector2i(400, 100)
 visible = true
+min_size = Vector2i(400, 0)
 max_size = Vector2i(540, 540)
 dialog_text = "Something went wrong!"
+dialog_autowrap = true
+script = ExtResource("1_dl6fw")

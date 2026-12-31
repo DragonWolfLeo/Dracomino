@@ -11,7 +11,7 @@ func _ready() -> void:
 
 	flagHolder = FlagHolder.new(FlagHolder.PRIORITY.LEVEL)
 	add_child(flagHolder)
-	flagHolder.setFlag("mode", modeName)
+	flagHolder.setStringFlag("mode", modeName)
 	flagHolder.monitoring = is_visible_in_tree()
 	visibility_changed.connect(_on_visibility_changed)
 

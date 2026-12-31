@@ -37,6 +37,7 @@ func changeMode(packedScene:PackedScene):
 		add_child(mode)
 	else:
 		gameViewport.add_child(mode)
+	get_tree().paused = false
 
 func _ready():
 	_setUpSingletonSignals.call_deferred()
@@ -97,6 +98,9 @@ func _setUpSingletonSignals() -> void: # Set up signals to singleton objects
 		# Update viewport size
 		SignalBus.getSignal("setting_changed", "auto_scaleUI").connect(_on_gameViewport_size_changed)
 		gameViewport.size_changed.connect(_on_gameViewport_size_changed)
+
+	# Archipelago
+	Archipelago.creds_updated.connect((Archipelago.config as DracominoConfigManager).update_credentials)
 	
 
 func _on_gameViewport_size_changed() -> void:
@@ -167,8 +171,7 @@ func waitIfNotLoaded() -> void:
 	if !isLoaded:
 		await game_loaded
 
-func loadTitle() -> void: ## Return to title screen # TODO: This doesn't work correctly!
-	Archipelago.force_disconnect()
+func loadTitle() -> void: ## Return to title screen
 	var packedScene = load("res://mode/titlescreen.tscn")
 	changeMode(packedScene)
 

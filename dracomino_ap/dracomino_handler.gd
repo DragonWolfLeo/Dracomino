@@ -21,7 +21,7 @@ var goal:int = -1:
 		goal = value
 		goal_updated.emit(goal)
 		if seedFlagHolder:
-			seedFlagHolder.setFlag("goal", value)
+			seedFlagHolder.setIntFlag("goal", value)
 var slotContextHash:int:
 	set(value):
 		if slotContextHash == value:
@@ -52,7 +52,7 @@ var LINE_THRESHOLD_FOR_NO_ROTATE_DEATH_CONTEXT:int = 8 ## For death context
 var _canUseDeathContext_NO_ROTATE:bool = false ## For death context
 var _energySendBuffer:int = 0 ## Energy to send to server when reconnecting
 var _effectBuffer:Array[StateItem] = [] ## Next traps to apply to next pieces
-var obtainedItemCounts:Dictionary[int, int] = {} ## Item id to count; Number of copies of an item received from server
+var obtainedItemCounts:Dictionary[Vector3i, int] = {} ## Vector3i(Item id, Sender id, Location id) to count; Number of copies of an item received from server
 
 signal lineMappings_updated(mappings:Dictionary[int, int])
 signal gotLines_updated(_gotLines:Dictionary[int, bool])
@@ -76,15 +76,23 @@ class StateItem:
 	var receiverName:StringName:
 		get:
 			return SeedState.getPlayerName(receiver_id)
-	var locationName:StringName = "somewhere"
+	var locationName:StringName = &"Somewhere":
+		get:
+			if isLocallyCreated:
+				return &"Debug Command"
+			return locationName
 	var gameName:StringName: ## The game this item came from
 		get:
 			return SeedState.getGameName(sender_id)
 	var flags:int
-	var itemCopy:int = -1 ## Which copy of an item of this id is this as an AP item?
+	var itemCopy:int = -1 ## Which copy of an item of this idVector is this as an AP item?
+	var idVector:Vector3i: ## Identifying vector consisting of item id, sender id, and location id. Can potentially be non-unique.
+		get:
+			return Vector3i(id, sender_id, loc_id)
 	var isLocal:bool:
 		get:
 			return (sender_id == 0) or (sender_id == receiver_id)
+	var isLocallyCreated:bool = false ## Was this created independently of AP?
 	var locationLocal:bool:
 		get:
 			return sender_id == SeedState.player_id
@@ -97,8 +105,8 @@ class StateItem:
 				return CONSTANTS.ITEMS.get(id)
 			return null
 
-	static var _itemCopies:Dictionary[int, int] = {} ## Item id to count; the number of copies of an AP item made
-	static var _itemCache:Dictionary[Vector2i, bool] = {} ## Cache for AP items, key is Vector2i(id, itemCopy)
+	static var _itemCopies:Dictionary[Vector3i, int] = {} ## Item idVector to count; the number of copies of an AP item made
+	static var _itemCache:Dictionary[Vector4i, bool] = {} ## Cache for AP items, key is Vector4i(idVector.xyz, itemCopy)
 
 	static func fromNetworkItem(netItem:NetworkItem) -> StateItem: ## Get existing state item from location context, or create it if it doesn't exist
 		var si:StateItem
@@ -127,7 +135,7 @@ class StateItem:
 		si.id = _id
 		si.sender_id = SeedState.player_id
 		si.receiver_id = SeedState.player_id
-		si.locationName = "Debug Command"
+		si.isLocallyCreated = true
 		return si
 
 	static func fromInternalName(internalName:StringName) -> StateItem:
@@ -147,12 +155,16 @@ class StateItem:
 
 	func itemize(copyNum:int = -1) -> StateItem: ## Make this an AP item; If it already itemized, this returns null
 		if copyNum < 0:
-			copyNum = _itemCopies.get(id, 0)
-		var vec:Vector2i = Vector2i(id, copyNum)
+			copyNum = _itemCopies.get(idVector, 0)
+		var vec:Vector4i = Vector4i(idVector.x, idVector.y, idVector.z, copyNum)
 		if _itemCache.has(vec):
+			if Config.debugMode:
+				while vec.w >= 0:
+					assert(_itemCache.has(vec), "An item copy was skipped.")
+					vec.w -= 1
 			return null
 		itemCopy = copyNum
-		_itemCopies[id] = copyNum + 1
+		_itemCopies[idVector] = copyNum + 1
 		_itemCache[vec] = true
 		return self
 
@@ -184,12 +196,16 @@ class StateItem:
 	func toDictionary() -> Dictionary[StringName, Variant]: ## Convert to dictionary for saving
 		var dict:Dictionary[StringName, Variant] = {
 			id = id,
-			loc_id = loc_id,
-			sender_id = sender_id,
-			receiver_id = receiver_id,
-			flags = flags,
-			itemCopy = int(itemCopy),
 		}
+		if isLocallyCreated:
+			dict["isLocallyCreated"] = int(isLocallyCreated)
+		else:
+			dict.merge({
+				loc_id = loc_id,
+				sender_id = sender_id,
+				receiver_id = receiver_id,
+				flags = flags,
+			})
 		if used:
 			dict["used"] = int(used)
 		if usedTrapLink:
@@ -207,19 +223,23 @@ class StateItem:
 			si = LocationContext.getFromId(dict_loc_id).item
 		if si is not StateItem:
 			si = StateItem.new()
-		si.id = int(dict.get("id", 0))
-		si.loc_id = int(dict.get("loc_id", 0))
-		si.sender_id = int(dict.get("sender_id", 0))
-		si.receiver_id = int(dict.get("receiver_id", 0))
-		si.locationName = str(dict.get("locationName", "Somewhere"))
-		if si.locationLocal:
-			var loc_data:CONSTANTS.LocationData = CONSTANTS.LOCATIONS.get(si.loc_id)
-			if loc_data is CONSTANTS.LocationData:
-				si.locationName = loc_data.prettyName
-		si.flags = int(dict.get("flags", 0))
-		si.itemCopy = int(dict.get("itemCopy", -1))
-		si.used = bool(dict.get("used", 0))
-		si.usedTrapLink = bool(dict.get("usedTrapLink", 0))
+			si.id = int(dict.get("id", 0))
+			si.isLocallyCreated = bool(dict.get("isLocallyCreated", 0))
+			if si.isLocallyCreated:
+				si.sender_id = SeedState.player_id
+				si.receiver_id = SeedState.player_id
+			else:
+				si.loc_id = int(dict.get("loc_id", 0))
+				si.sender_id = int(dict.get("sender_id", 0))
+				si.receiver_id = int(dict.get("receiver_id", 0))
+				si.locationName = str(dict.get("locationName", "Somewhere"))
+				if si.locationLocal:
+					var loc_data:CONSTANTS.LocationData = CONSTANTS.LOCATIONS.get(si.loc_id)
+					if loc_data is CONSTANTS.LocationData:
+						si.locationName = loc_data.prettyName
+				si.flags = int(dict.get("flags", 0))
+			si.used = bool(dict.get("used", 0))
+			si.usedTrapLink = bool(dict.get("usedTrapLink", 0))
 		return si
 
 	func toLocationContextDictionary() -> Dictionary[StringName, Variant]: ## Convert to dictionary for saving location context
@@ -329,8 +349,8 @@ class SeedState:
 	static func getItemName(stateItem:StateItem) -> StringName: ## Get an item name from local cache, or get it from AP's cache while registering it
 		var game:StringName = getGameName(stateItem.receiver_id)
 		if game == &"Dracomino":
-			var data:CONSTANTS.ItemData = stateItem.data
-			if data:
+			var data:CONSTANTS.ItemData = CONSTANTS.ITEMS.get(stateItem.id)
+			if data is CONSTANTS.ItemData:
 				return data.prettyName
 		if not gameItemNames.has(game):
 			gameItemNames[game] = {}
@@ -876,7 +896,7 @@ class EventTriggerContext:
 	func activate() -> void:
 		if isTriggered:
 			return
-		if trigger.condition and not FlagManager.isFlagSet(trigger.condition):
+		if trigger.condition and not FlagManager.isFlagExpressionSet(trigger.condition):
 			return
 		var fx:EffectHandler.Effect = trigger.effect
 		if fx.canTriggerFn.call():
@@ -1003,7 +1023,7 @@ func addToSaveData(data:Dictionary = {}) -> Dictionary: ## Record state to dicti
 		data["collectedItems"].append(si.toDictionary())
 	data["missingLocations"] = DracominoUtil.setToArray(missingLocations)
 	data["checkedLocations"] = DracominoUtil.setToArray(checkedLocations)
-	data["stateFlags"] = worldFlagHolder.stateFlags.duplicate()
+	data["stateFlags"] = worldFlagHolder.export()
 	if campaign:
 		campaign.addToSaveData(data)
 	return data
@@ -1028,20 +1048,28 @@ func loadFromSaveData(data:Dictionary) -> bool: ## Load saved state from json di
 	victory = data.get("victory", false)
 	LocationContext.loadFromSaveData(data)
 	if data.get("collectedItems") is Array:
+		# Count how many items are collected already
+		var currentItemCounts: Dictionary[Vector3i, int] = {}
+		for si:StateItem in collectedItems:
+			currentItemCounts[si.idVector] = currentItemCounts.get(si.idVector, 0) + 1
+		var savefileItemCounts: Dictionary[Vector3i, int] = {}
 		for dict:Variant in data["collectedItems"]:
 			if dict is Dictionary:
 				var si:StateItem = StateItem.fromDictionary(dict)
-				if si.itemCopy >= 0:
-					# If this is an AP item, this prevents it from being made again
-					obtainedItemCounts[si.id] = obtainedItemCounts.get(si.id, 0) + 1
-					si = si.itemize(si.itemCopy)
-				giveItem(si)
+				savefileItemCounts[si.idVector] = savefileItemCounts.get(si.idVector, 0) + 1
+				if savefileItemCounts[si.idVector] > currentItemCounts.get(si.idVector, 0):
+					# This item doesn't exist in the current collectedItems and should be added
+					var itemCopy:int = obtainedItemCounts.get(si.idVector, 0)
+					obtainedItemCounts[si.idVector] = itemCopy + 1
+					si = si.itemize(itemCopy)
+					assert(si, "Item was destroyed by itemize even though it shouldn't be")
+					giveItem(si)
 	if data.get("missingLocations") is Array:
 		missingLocations.merge(DracominoUtil.arrayToIntSet(data["missingLocations"]))
 	if data.get("checkedLocations") is Array:
 		checkedLocations.merge(DracominoUtil.arrayToIntSet(data["checkedLocations"]))
 	if data.get("stateFlags") is Dictionary:
-		worldFlagHolder.stateFlags = data["stateFlags"]
+		worldFlagHolder.import(data["stateFlags"])
 	# Resync if connected already
 	if Archipelago.conn and not isForceDisconnecting:
 		syncLocationsWithConnection(Archipelago.conn)
@@ -1157,8 +1185,8 @@ func giveMana(amount:float, shareThroughEnergyLink:bool = true) -> void:
 	var sharedMana:float = 0.0
 	if shareThroughEnergyLink and FlagManager.isFlagSet("energy_link"):
 		sharedMana = manaEarned * CONSTANTS.ENERGY_LINK_SHARE
-		sendEnergy(round(sharedMana * CONSTANTS.MANA_TO_ENERGY_RATIO))
-	worldFlagHolder.count("mana", "earned", manaEarned - sharedMana, true)
+		sendEnergy(roundi(sharedMana * CONSTANTS.MANA_TO_ENERGY_RATIO))
+	worldFlagHolder.count("mana", "earned", roundi(manaEarned - sharedMana), true)
 
 func sendEnergy(amount:int = 0):
 	amount += _energySendBuffer
@@ -1179,7 +1207,7 @@ func sendEnergy(amount:int = 0):
 
 func upgradeFeatures(generatedVersion:String = "0.0.0"): ## Add new features to old games
 	# Make vertical shove always active
-	seedFlagHolder.setFlag("vertical_shove")
+	seedFlagHolder.setBoolFlag("vertical_shove")
 	#
 	var upgradeResult:Dictionary = {
 		retrofitted = [],
@@ -1200,8 +1228,8 @@ func upgradeFeatures(generatedVersion:String = "0.0.0"): ## Add new features to 
 					upgradeResult.retrofitted.append(item.prettyName)
 		
 		# Set legacy settings
-		seedFlagHolder.setFlag("legacy_piece_colors")
-		seedFlagHolder.setFlag("legacy_orientations")
+		seedFlagHolder.setBoolFlag("legacy_piece_colors")
+		seedFlagHolder.setBoolFlag("legacy_orientations")
 
 	if upgradeResult.retrofitted.size():
 		# TODO: This is an important message and probably should be forced to last longer
@@ -1274,14 +1302,23 @@ func obtainServerItem(item:StateItem) -> void: ## Get an AP item, either directl
 	if item.receiver_id == SeedState.player_id:
 		# This is your item; Check that it's not a copy and then give it
 		var id:int = item.id # Get id before item potentially gets destroyed by itemize
-		var itemCopy:int = obtainedItemCounts.get(id, 0)
-		if item.itemCopy >= 0:
-			# Don't remake items we just made
-			item = null
-		else:
-			# Try to make this an item if it wasn't made already
-			item = item.itemize(itemCopy)
-		obtainedItemCounts[id] = itemCopy + 1 # Increment the counter
+		var idVector:Vector3i = item.idVector # Get id before item potentially gets destroyed by itemize
+		var itemCopy:int = obtainedItemCounts.get(idVector, 0)
+		if not item.isLocallyCreated:
+			if item.itemCopy >= 0:
+				assert(item in collectedItems, "Item wasn't made because it's a copy, but it's not in collected items")
+				# Don't remake items we just made
+				item = null
+			else:
+				if Config.debugMode:
+					var shouldBeDestroyed:bool = item in collectedItems # Note: This will be false for starting inventory/debug console locations even though they should be destroyed
+					item = item.itemize(itemCopy)
+					if Config.debugMode and shouldBeDestroyed:
+						assert(item == null, "Item wasn't destroyed by itemize")
+				else:
+					# Try to make this an item if it wasn't made already
+					item = item.itemize(itemCopy)
+			obtainedItemCounts[idVector] = itemCopy + 1 # Increment the counter
 		if item and not isJustConnected:
 			if item.isLocal:
 				notification_signal.emit("You found your {itemName}!".format({itemName=itemName}), color, false)
@@ -1299,11 +1336,12 @@ func obtainServerItem(item:StateItem) -> void: ## Get an AP item, either directl
 
 func giveItem(item:StateItem):
 	if not item: return
+	assert(item.isLocallyCreated or item.itemCopy >= 0, "Non-locally created item does not have copy defined")
 	collectedItems.append(item)
 	if item.data:
 		# Make tutorial selectable when just connecting
 		if isJustConnected and item.data.tags.get("tutorial"):
-			seedFlagHolder.setFlag(item.data.internalName)
+			seedFlagHolder.setBoolFlag(item.data.internalName)
 		match item.data.type:
 			# Detect shape streaks
 			"shape":
@@ -1401,12 +1439,12 @@ func loadSlotData(slotData:Dictionary) -> void: ## Load variables from slot data
 		).emit()
 	# Set energy link
 	if slotData.get("energy_link", true):
-		FlagManager.setFlag("energy_link")
+		FlagManager.setBoolFlag("energy_link")
 	else:
 		FlagManager.clearFlag("energy_link")
 	# Set trap link
 	if slotData.get("trap_link"):
-		FlagManager.setFlag("trap_link")
+		FlagManager.setBoolFlag("trap_link")
 	elif slotData.get("trap_link") == false:
 		FlagManager.clearFlag("trap_link")
 	else:
@@ -1417,16 +1455,16 @@ func loadSlotData(slotData:Dictionary) -> void: ## Load variables from slot data
 		for id in itemCounts.keys():
 			var item:CONSTANTS.ItemData = CONSTANTS.ITEMS.get(int(id))
 			if item:
-				seedFlagHolder.setFlag("existing_"+item.internalName, int(itemCounts[id]))
+				seedFlagHolder.setIntFlag("existing_"+item.internalName, int(itemCounts[id]))
 	else:
 		# Older gens are unaware of item counts, so assume the abilities
 		for abilityname in ["rotate_clockwise", "rotate_counterclockwise", "gravity", "soft_drop", "hard_drop"]:
-			seedFlagHolder.setFlag("existing_"+abilityname)
+			seedFlagHolder.setIntFlag("existing_"+abilityname)
 			
 	# Set randomize orientations
 	var randomizeOrientations = slotData.get("randomize_orientations", false)
 	if randomizeOrientations:
-		seedFlagHolder.setFlag("randomize_orientations")
+		seedFlagHolder.setBoolFlag("randomize_orientations")
 	else:
 		seedFlagHolder.clearFlag("randomize_orientations")
 	

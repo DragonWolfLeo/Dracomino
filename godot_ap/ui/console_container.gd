@@ -1,5 +1,4 @@
-# @tool 
-class_name ConsoleContainer extends VBoxContainer
+@tool class_name ConsoleContainer extends VBoxContainer
 
 @export_group("Nodes")
 @export var console_cont: Container
