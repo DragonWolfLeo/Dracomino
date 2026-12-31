@@ -18,8 +18,7 @@ The goal is to clear a total number of lines. Checkpoints are available every 20
 
 ## What are location checks in Dracomino?
 
-Your checks are clearing lines and coins scattered throughout your board. As you clear lines, more
-coins are revealed.
+Your checks are clearing lines and coins scattered throughout your board. As you clear lines, more coins are revealed.
 
 # How to play
 
@@ -32,11 +31,12 @@ coins are revealed.
   - Choose how you'll play Dracomino
     - [Windows, Linux, and Android Builds](https://github.com/DragonWolfLeo/Dracomino/releases/latest)
     - [Web Version](https://dragonwolfleo.github.io/Dracomino/) May not work in all browsers. If it fails to load, try another browser.
-      - Playing on a mobile web device is not supported, and may have issues. The Android app should work fine, though.
     - From source. You can run the project in [Godot 4.4.x](https://godotengine.org/download/archive/4.4.1-stable/)
 
 ## In Beta
-This game is in the beta stage. It's fully playable, and should be stable for syncs and asyncs. There's many features we're planning. We're aware of what's missing; beta means beta. It takes time to develop a game. Consider [supporting us](https://ko-fi.com/dragonwolfleo) so we could put more time into development.
+This game is in the beta stage. It's fully playable, and should be stable for syncs and asyncs.
+There's many features we're planning. We're aware of what's missing; beta means beta. It takes time to develop a game.
+Consider [supporting us](https://ko-fi.com/dragonwolfleo) so we could put more time into development.
 
 ## Controls
 This is playable with either keyboard or controller. Abilities and stuff will require you to unlock them first!
@@ -52,7 +52,9 @@ This is playable with either keyboard or controller. Abilities and stuff will re
  - **Pause:** Enter/Escape/Joypad Start
 
 ## Note about Trackers
-Dracomino does not support trackers. This game is designed to be played because you want to play it, not because a tool told you to. Trackers create the illusion of blocking a multiworld when the player is actually ahead. Do not complain about hypothetical logic issues based on a flawed conclusion by the use of unsupported tools.
+Dracomino does not support trackers. This game is designed to be played because you want to play it, not because a tool told you to.
+Trackers create the illusion of blocking a multiworld when the player is actually ahead. Do not complain about hypothetical logic
+issues based on a flawed conclusion by the use of unsupported tools.
 
 # Credits
  - **Dragon Wolf Leo** - Programming, Music

@@ -40,7 +40,6 @@ func _ready() -> void:
 	if OS.is_debug_build():
 		Archipelago.cmd_manager.debug_hidden = false
 	AP.log(Archipelago.AP_CLIENT_VERSION)
-	Archipelago.creds_updated.connect((Archipelago.config as DracominoConfigManager).update_credentials)
 
 	Archipelago.load_console(get_parent(), false)
 
@@ -163,7 +162,11 @@ func _ready() -> void:
 	# Select IP box on loading
 	var ipbox:LineEdit = get_parent().find_child("IP_Box")
 	if ipbox is LineEdit and ipbox.is_visible_in_tree():
-		ipbox.grab_focus()
+		if Config.isWeb and Config.isMobile:
+			# Don't automatically grab in mobile web because it's annoying with the prompt
+			pass
+		else:
+			ipbox.grab_focus()
 
 #===== Events =====
 func _on_Theme_update_theme(theme_res:Theme) -> void:

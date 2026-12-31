@@ -5,7 +5,7 @@
 [node name="MobileWebNoticeWindow" type="Window"]
 process_mode = 3
 auto_translate_mode = 1
-title = "Notice"
+title = "Limited Mobile Web Support"
 position = Vector2i(0, 36)
 size = Vector2i(600, 400)
 transient = true
@@ -28,7 +28,7 @@ theme_override_constants/margin_bottom = 10
 
 [node name="RichTextLabel" type="RichTextLabel" parent="PanelContainer/MarginContainer"]
 layout_mode = 2
-theme_override_font_sizes/normal_font_size = 30
-text = "Playing on a mobile web browser is not supported. You may encounter issues.
+theme_override_font_sizes/normal_font_size = 20
+text = "Playing on a mobile web browser has limited support. If you encounter issues, try another browser, or use the Android build in the releases (if you have an Android device).
 
-If you have an Android device, you can download Dracomino.apk instead."
+This message will disable once you make a save file."

@@ -320,6 +320,11 @@ text = "Update News
 layout_mode = 2
 text = "Licenses"
 
+[node name="Button_Logs" type="Button" parent="TitleScreen/Footer/VersionLabel/HBoxContainer"]
+layout_mode = 2
+text = "Logs"
+
 [connection signal="pressed" from="TitleScreen/Footer/VersionLabel/HBoxContainer/Button_ChangeLog" to="TitleScreen" method="_on_ButtonChangeLog_pressed"]
 [connection signal="pressed" from="TitleScreen/Footer/VersionLabel/HBoxContainer/Button_UpdateNews" to="TitleScreen" method="_on_ButtonUpdateNews_pressed"]
 [connection signal="pressed" from="TitleScreen/Footer/VersionLabel/HBoxContainer/Button_Licenses" to="TitleScreen" method="_on_ButtonLicenses_pressed"]
+[connection signal="pressed" from="TitleScreen/Footer/VersionLabel/HBoxContainer/Button_Logs" to="TitleScreen" method="_on_ButtonLogs_pressed"]

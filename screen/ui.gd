@@ -38,7 +38,7 @@ func _ready():
 	SignalBus.getSignal("stateflag_set", "gameover").connect(bitsetState.bind(STATES.GAMEOVER), CONNECT_DEFERRED)
 	SignalBus.getSignal("stateflag_cleared", "gameover").connect(bitclearState.bind(STATES.GAMEOVER), CONNECT_DEFERRED)
 	SignalBus.getSignal("stateflag_set", "game_focus").connect(bitclearState.bind(STATES.NOT_FOCUSED), CONNECT_DEFERRED)
-	SignalBus.getSignal("stateflag_cleared", "game_focus").connect(bitsetState.bind(STATES.NOT_FOCUSED), CONNECT_DEFERRED)
+	SignalBus.getSignal("stateflag_cleared", "game_focus").connect(_on_game_focus_cleared, CONNECT_DEFERRED)
 	
 	dialogueEdit.text = ""
 
@@ -87,7 +87,11 @@ func changeState(_state: int):
 			if screen.has_method("hide"): screen.hide()
 	
 	# Control the pausing here
-	if is_inside_tree(): get_tree().paused = not bool(state & STATES.NORMAL)
+	if is_inside_tree():
+		if Config.getSetting("auto_pause", true):
+			get_tree().paused = not bool(state & STATES.NORMAL)
+		else:
+			get_tree().paused = bool(state & (STATES.PAUSE | STATES.GAMEOVER))
 
 	# Set flag for a form of pausing just for notification layer
 	if state & STATES.NOTIFICATION_PAUSE:
@@ -149,6 +153,10 @@ func _unhandled_input(event):
 			get_viewport().set_input_as_handled()
 			bittoggleState(STATES.DIALOGUE_EDIT)
 			return
+
+func _on_game_focus_cleared() -> void:
+	if Config.getSetting("auto_pause", true):
+		bitsetState(STATES.NOT_FOCUSED)
 
 func _on_DialogueInterface_started():
 	bitsetState(STATES.DIALOGUE)

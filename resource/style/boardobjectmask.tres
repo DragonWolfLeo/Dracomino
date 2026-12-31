@@ -1,0 +1,14 @@
+[gd_resource type="Theme" load_steps=3 format=3 uid="uid://bugf41p7v1vua"]
+
+[ext_resource type="FontFile" uid="uid://crnuyoeevgsuo" path="res://resource/font/Goldman-Regular.ttf" id="1_s7kri"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_s7kri"]
+
+[resource]
+TooltipLabel/colors/font_color = Color(1, 1, 1, 1)
+TooltipLabel/colors/font_outline_color = Color(0, 0, 0, 1)
+TooltipLabel/colors/font_shadow_color = Color(0, 0, 0, 0.666667)
+TooltipLabel/constants/outline_size = 1
+TooltipLabel/font_sizes/font_size = 16
+TooltipLabel/fonts/font = ExtResource("1_s7kri")
+TooltipPanel/styles/panel = SubResource("StyleBoxEmpty_s7kri")

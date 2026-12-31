@@ -15,6 +15,7 @@ var isNewVersion:bool = false
 @onready var isWeb:bool = OS.get_name() == "Web"
 @onready var isMobile:bool = OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 @onready var isEditor:bool = OS.has_feature("editor")
+@onready var windowScaling:bool = true ## Scale windows instead game's subviewport
 var SAVEFILEPATH = "user://auto.save"
 var CONFIGPATH = "user://config.json"
 @onready var DEFAULT_SETTINGS:Dictionary[StringName, Variant] = {
@@ -27,6 +28,7 @@ var CONFIGPATH = "user://config.json"
 	volume_voice = 100.0,
 	# Game
 	auto_scaleUI = true,
+	auto_pause = true,
 	showTuning = false,
 	auto_scaling = true,
 	gravity = 1.0,
@@ -82,10 +84,10 @@ func loadConfig():
 func saveConfig():
 	UserData.saveDataToFile(export(), CONFIGPATH)
 
-func exportVersion() -> Dictionary:
+func exportVersion(_versionCompatible:String = versionCompatible) -> Dictionary:
 	return {
 		versionNum = versionNum,
-		versionCompatible = versionCompatible,
+		versionCompatible = _versionCompatible,
 	}
 
 func export() -> Dictionary:

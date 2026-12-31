@@ -51,7 +51,7 @@ var isGameOver:bool = false:
 		isGameOver = value
 		if flagHolder:
 			if value:
-				flagHolder.setFlag("gameover")
+				flagHolder.setBoolFlag("gameover")
 			else:
 				flagHolder.clearFlag("gameover")
 var sendDeathOnRestart:bool = false
@@ -387,17 +387,23 @@ static func getCellsDifference(cells:Array[Vector2i], subtracted:Array[Vector2i]
 		newCells.erase(cell)
 	return newCells
 
+static var _boardObjectSceneCache:Dictionary[StringName, PackedScene]
 static func createBoardObject(objectName:String) -> Node2D: ## Instantiates a board object from res://object/boardobject/
 	# TODO: Temporary debug webs
 	if FlagManager.isFlagSet("replace_coins_with_web"):
 		objectName = &"web"
 	#
-	var objectScenePath:String = "res://object/boardobject/%s.tscn"%objectName
-	if not ResourceLoader.exists(objectScenePath):
-		printerr("Board.createBoardObject error: %s not found"%objectScenePath)
-		objectScenePath = "res://object/boardobject/error.tscn"
+	# Since this can be done hundreds a time in a frame, cache the resources loaded
+	var packedScene:PackedScene = _boardObjectSceneCache.get(objectName)
+	if not packedScene:
+		var objectScenePath:String = "res://object/boardobject/%s.tscn"%objectName
+		if not ResourceLoader.exists(objectScenePath):
+			printerr("Board.createBoardObject error: %s not found"%objectScenePath)
+			objectScenePath = "res://object/boardobject/error.tscn"
+		packedScene = load(objectScenePath)
+		_boardObjectSceneCache[objectName] = packedScene
 	
-	var node:Node = (load(objectScenePath) as PackedScene).instantiate()
+	var node:Node = packedScene.instantiate()
 	if node is BoardObject:
 		(node as BoardObject).objectName = objectName
 	if node is Node2D:
@@ -409,7 +415,7 @@ static func createBoardObject(objectName:String) -> Node2D: ## Instantiates a bo
 
 		return node as Node2D
 	
-	printerr("Board.createBoardObject error: %s is not a Node2D"%objectScenePath)
+	printerr("Board.createBoardObject error: %s is not a Node2D"% packedScene.resource_path)
 	node.queue_free()
 	return null
 
@@ -431,8 +437,6 @@ func _ready():
 	# Set up sync timer
 	syncTimer = ActivityTimer.new(); add_child(syncTimer)
 	syncTimer.pausable = true
-	#
-	game_started.emit.call_deferred()
 	
 	Archipelago.connected.connect(_on_connected)
 	SignalBus.getSignal("restartGame").connect(resetGame)
@@ -554,7 +558,7 @@ func requestPiece(allowMultiplePieces:bool = false):
 		isGameOver # Obviously don't make pieces when game over'd
 		or activePieces.size() > MAX_PIECES # No making pieces when the max is reached
 		or (countNonlockedPieces() and not allowMultiplePieces) # No making multiple pieces if disallowed
-		or FlagManager.getFlagValue("mode") != "puzzle" # No making pieces when blocked, usually by fishing
+		or FlagManager.getStringFlagValue("mode") != "puzzle" # No making pieces when blocked, usually by fishing
 	):
 		return
 	if effectHandler.hasValidBufferedEvent():
@@ -1323,6 +1327,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Mouse press
 	if event is InputEventMouseButton:
 		if event.pressed and Config.getSetting("mouseControls", false):
+			requestPiece.call_deferred()
 			match event.button_index:
 				MOUSE_BUTTON_LEFT:
 					touchState.press_mouse()

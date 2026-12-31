@@ -22,7 +22,7 @@ var activeModes:Array[Control] = []
 #==== Virtuals ====
 func _init() -> void:
 	_mode_set_requested_signalholder = SignalBus.SignalHolder.new()
-	SignalBus.registerSignalDistributor(_mode_set_requested_signalholder.triggered, "mode_set_requested")
+	SignalBus.registerSignalDistributor(_mode_set_requested_signalholder.triggered, "mode_set_requested", true)
 	
 func _ready() -> void:
 	flagHolder = FlagHolder.new(FlagHolder.PRIORITY.MAIN)

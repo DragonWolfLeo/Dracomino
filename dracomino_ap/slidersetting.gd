@@ -48,7 +48,6 @@ func _ready() -> void:
 	# Make visible on specific settings
 	if onlyVisibleOnSetting:
 		SignalBus.getSignal("setting_changed", onlyVisibleOnSetting).connect(updateVisible)
-		SignalBus.getSignal("setting_changed", "debug").connect(updateVisible)
 	updateVisible()
 
 func _on_slider_amt_value_changed(value:float) -> void:
@@ -57,11 +56,6 @@ func _on_slider_amt_value_changed(value:float) -> void:
 		label_gravityAmt.text = str(value)
 
 func updateVisible() -> void:
-	# Always visible on debug mode
-	if Config.debugMode:
-		visible = true
-		return
-	elif onlyVisibleOnSetting:
+	if onlyVisibleOnSetting:
 		visible = true if Config.getSetting(onlyVisibleOnSetting) else false
 		return
-	visible = true

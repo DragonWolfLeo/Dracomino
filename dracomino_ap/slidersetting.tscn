@@ -44,4 +44,5 @@ text = "1.0"
 
 [node name="Btn_Reset" type="Button" parent="HFlowContainer/HBoxContainer"]
 layout_mode = 2
+focus_neighbor_left = NodePath("../HSlider_Amt")
 text = "Reset"

@@ -16,7 +16,7 @@ static func instantiateEffect(flag:String, duration:float = -1, annoying:bool = 
 	ae.priority = FlagHolder.PRIORITY.OBJECT
 	ae.durationLeft = duration
 	var _setflags = func():
-		ae.setFlag(flag)
+		ae.setBoolFlag(flag)
 		ae.count("effects_active", flag, 1)
 		if annoying:
 			ae.count("annoying_effects_active", flag, 1)
@@ -71,7 +71,7 @@ func _on_dispelled() -> void:
 	var manaStored:float = FlagManager.getTotalCountAmount("mana")
 	if manaStored >= dispelCost:
 		# Use local mana storage
-		FlagManager.setFlag("last_used_local_mana_balance")
+		FlagManager.setBoolFlag("last_used_local_mana_balance")
 		SignalBus.getSignal("display_mana").emit()
 		SignalBus.getSignal("display_mana_cost").emit.call_deferred()
 		FlagManager.HANDLERS.WORLD.count.call_deferred("mana_cost", "cost", dispelCost, true)
@@ -88,5 +88,5 @@ func _on_dispelled() -> void:
 		print("Did not have enough mana to dispel effect")
 
 func _on_successful_dispel() -> void:
-	FlagManager.setFlag("last_mana_transaction_succeeded")
+	FlagManager.setBoolFlag("last_mana_transaction_succeeded")
 	clearEffect()

@@ -6,7 +6,12 @@ var isLoaded:bool = false # TODO: Move this to mode
 
 var targetSaveFileNum:int = 0
 var targetSaveSlotName:String = "File 0"
-var globalZoom:int = 1
+var globalZoom:int = 1:
+	set(value):
+		if value < 1:
+			globalZoom = 1
+		else:
+			globalZoom = value
 
 @onready var gameViewport:SubViewport = %GameViewport
 @onready var subviewportContainer:SubViewportContainer = $SubViewportContainer
@@ -32,18 +37,17 @@ func changeMode(packedScene:PackedScene):
 		add_child(mode)
 	else:
 		gameViewport.add_child(mode)
+	get_tree().paused = false
 
 func _ready():
-	gameViewport.size_changed.connect(_on_gameViewport_size_changed)
 	_setUpSingletonSignals.call_deferred()
 	loadMainScene.call_deferred()
-
-	if Config.isMobile and not Config.isEditor:
-		updateMobileMargin()
+	updateMobileMargin.call_deferred()
 
 	# Don't use subviewport on mobile web because it's bugged
 	if Config.isMobile and Config.isWeb:
 		subviewportContainer.hide()
+		get_viewport().gui_focus_changed.connect(_on_gui_focused_changed)
 
 func _process(_delta: float) -> void:
 	if Config.isMobile and not Config.isEditor:
@@ -53,13 +57,15 @@ func _process(_delta: float) -> void:
 			updateMobileMargin()
 
 func updateMobileMargin() -> void:
-	# Set margins to display safe area
-	var rect:Rect2i = DisplayServer.get_display_safe_area()
-	var screenSize:Vector2i = DisplayServer.window_get_size()
-	add_theme_constant_override("margin_top", rect.position.y)
-	add_theme_constant_override("margin_left", rect.position.x)
-	add_theme_constant_override("margin_right", screenSize.x - rect.end.x)
-	add_theme_constant_override("margin_bottom", screenSize.y - rect.end.y)
+	var zoom:int = max(1, globalZoom if Config.windowScaling else 1)
+	if Config.isMobile and not Config.isEditor:
+		# Set margins to display safe area
+		var rect:Rect2i = DisplayServer.get_display_safe_area()
+		var screenSize:Vector2i = DisplayServer.window_get_size()
+		add_theme_constant_override("margin_top", floori(rect.position.y / zoom))
+		add_theme_constant_override("margin_left", floori(rect.position.x / zoom))
+		add_theme_constant_override("margin_right", floori((screenSize.x - rect.end.x) / zoom))
+		add_theme_constant_override("margin_bottom", floori((screenSize.y - rect.end.y) / zoom))
 
 func _setUpSingletonSignals() -> void: # Set up signals to singleton objects
 	# Set up trap link signal
@@ -82,10 +88,25 @@ func _setUpSingletonSignals() -> void: # Set up signals to singleton objects
 		func(): Archipelago.AP_HIDE_NONLOCAL_ITEMSENDS = not Config.getSetting("showNonlocalItemSends", false)
 	)
 
-	# Update viewport when game scaling is disabled
-	SignalBus.getSignal("setting_changed", "auto_scaleUI").connect(_on_gameViewport_size_changed)
+	if Config.windowScaling:
+		# Update window size
+		var window:Window = get_window()
+		SignalBus.getSignal("setting_changed", "auto_scaleUI").connect(_on_window_size_changed.bind(window))
+		window.size_changed.connect(_on_window_size_changed.bind(window))
+		_on_window_size_changed(window)
+	else:
+		# Update viewport size
+		SignalBus.getSignal("setting_changed", "auto_scaleUI").connect(_on_gameViewport_size_changed)
+		gameViewport.size_changed.connect(_on_gameViewport_size_changed)
+
+	# Archipelago
+	Archipelago.creds_updated.connect((Archipelago.config as DracominoConfigManager).update_credentials)
+	
 
 func _on_gameViewport_size_changed() -> void:
+	# Update game subviewport size. Seems more stable, but won't be good for mobile web since we don't have the subviewport enabled there
+	assert(not Config.windowScaling)
+	if Config.windowScaling: return
 	if Config.getSetting("auto_scaleUI", true):
 		# Zoom in viewport based on screen size
 		var targetXScale:int = floori(gameViewport.size.x/NATIVE_VIEWPORT_SIZE.x)
@@ -95,6 +116,23 @@ func _on_gameViewport_size_changed() -> void:
 	else:
 		globalZoom = 1
 		gameViewport.size_2d_override = gameViewport.size
+
+func _on_window_size_changed(window:Window) -> void:
+	# Update window size. This is better for mobile in general, but the Android app can't handle it for some reason, so it's just for mobile web
+	assert(Config.windowScaling)
+	if not Config.windowScaling: return
+	if Config.getSetting("auto_scaleUI", true):
+		if Config.isMobile and Config.isWeb:
+			globalZoom = 2
+		else:
+			# Zoom in viewport based on screen size
+			var targetXScale:int = floori(window.size.x/NATIVE_VIEWPORT_SIZE.x)
+			var targetYScale:int = ceili(window.size.y/NATIVE_VIEWPORT_SIZE.y)
+			globalZoom = max(1, min(targetXScale, targetYScale))
+	else:
+		globalZoom = 1
+	window.content_scale_factor = globalZoom
+	updateMobileMargin.call_deferred()
 
 func loadMainScene():
 	get_tree().change_scene_to_file("res://singleton/main.tscn") # Overwrite the previous version's scene
@@ -133,7 +171,19 @@ func waitIfNotLoaded() -> void:
 	if !isLoaded:
 		await game_loaded
 
-func loadTitle() -> void: ## Return to title screen # TODO: This doesn't work correctly!
-	Archipelago.force_disconnect()
+func loadTitle() -> void: ## Return to title screen
 	var packedScene = load("res://mode/titlescreen.tscn")
 	changeMode(packedScene)
+
+# Workaround for line edits not being usable in mobile web
+var _lastFocused:Control
+func _on_gui_focused_changed(node:Control):
+	if Config.isMobile and Config.isWeb:
+		if _lastFocused == node:
+			return
+		if node is LineEdit:
+			var text:Variant = JavaScriptBridge.eval("prompt(\"Submit text\", \"%s\");"%node.text, true)
+			if text is String:
+				node.text = text
+			node.release_focus()
+		_lastFocused = node
